@@ -1,0 +1,17 @@
+#include <string>
+using namespace std;
+
+class Actuator{
+    protected:
+        int     arduinoPin;     // Physical PIN on the MCU
+        bool    state;          // Whether the actuator is ON (TRUE) or OFF (FALSE)
+        string  id;             // The name of the actuator
+    
+    public:
+        Actuator(int pin, string actuatorID);
+
+        void    Activate();     // Activates the actuator
+        void    Deactivate();   // Deactivates the actuator
+        bool    GetState();     // Returns TRUE if the actuator is ON, otherwise FALSE
+        string  GetID();        // Gets the name of the actuator device
+};
