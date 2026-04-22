@@ -143,7 +143,7 @@ classdef BurglarAlarmClient < matlab.apps.AppBase
             app.StatusLabel.FontColor = [0 0.5 0];
 
             % Future integration point:
-            % send PIN to controller 
+            % send PIN to control
         end
         function clearPIN(app)
             app.RealPIN = '';
