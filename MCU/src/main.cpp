@@ -1,7 +1,5 @@
-#include <iostream>
-
-using namespace std;
+#include <MCUController.h>
 
 int main(){
-    std::cout << "Hello world!";
+    return 0;
 }
