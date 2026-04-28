@@ -1,4 +1,4 @@
 % Change wewwhwekrhe
 disp("Hello World!")
 
-ClientPort = SerialReceiver(5002, "CLI");
+ClientPort = SerialReceiver(5001, "CLI");
