@@ -1,5 +1,6 @@
 #include <MCUController.h>
 
 int main(){
-    return 0;
+    MCUController controller = MCUController(2, 3, 4, 5); 
+    controller.Main();
 }
