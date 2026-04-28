@@ -16,5 +16,6 @@ MCUController::MCUController(int pin_doorLock, int pin_motionSensor, int pin_buz
     // PIN Service is initialised by default.
 
     // Stream connections
-    //app = SerialStream("")
+    app = SerialStream("CLI");
+    facialRecongition = SerialStream("FAC");
 };
