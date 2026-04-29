@@ -1,4 +1,22 @@
 #include <Arduino.h>
+#include ".\MCUController.h"
+
+MCUController controller = MCUController(1, 1, 1, 1);
+
+void setup(){
+    Serial.begin(9600);
+}
+
+void loop(){
+    controller.Main();
+    delay(1000);
+}
+
+
+
+
+
+// Left this test for jacob ;)
 #include "..\lib\Sensor\Sensor.h"
 #include "..\lib\Buzzer\Buzzer.h"
 #include "..\lib\Actuator\Actuator.h"
@@ -7,16 +25,13 @@ Sensor doorLock(30, "DoorLock");
 Sensor motionSensor(40, "MotionSensor");
 Buzzer alarm(7, "Alarm");
 
-void setup() {
+void test(){
     Serial.begin(9600);
     delay(1000);
     Serial.println("=== Physical Sensor Testing with Buzzer ===");
     Serial.println("Reading from Pin 30 (Door Lock) and Pin 40 (Motion Sensor)");
     Serial.println("Buzzer on Pin 7 - Triggers when Door Lock is LOW");
     Serial.println();
-}
-
-void loop() {
     bool doorLockState = doorLock.ReadState();
     bool motionState = motionSensor.ReadState();
     
