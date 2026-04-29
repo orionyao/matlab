@@ -12,7 +12,10 @@ classdef SerialReceiver % Class to receive serial data from the python bridge
     methods ( Access = public )
 
         function obj = SerialReceiver(port, streamID) % Constructor to initialise the tcp client 
+            disp("Attempting to connect to service with ID: " + streamID)
             obj.tcpClient = tcpclient("localhost", port);
+            disp("Successfully connected to service with ID: " + streamID)
+        
             obj.streamID = streamID;
         end
 
@@ -20,7 +23,7 @@ classdef SerialReceiver % Class to receive serial data from the python bridge
             received = obj.tcpClient.NumBytesAvailable > 0;
         end
 
-        function data = ReadData(obj) % Reads the data from the serial port
+        function data = Read(obj) % Reads the data from the serial port
             if obj.CheckForData()
                 data = readline(obj.tcpClient);
             else
@@ -28,8 +31,8 @@ classdef SerialReceiver % Class to receive serial data from the python bridge
             end
         end
 
-        function data = WriteData(obj, data) % Writes data to the serial port
-            obj.tcpClient.writeline( obj.streamID + ":" + data);
+        function data = Write(obj, data) % Writes data to the serial port
+            obj.tcpClient.writeline(data);
         end
 
     end
