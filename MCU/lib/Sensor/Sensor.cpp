@@ -1,5 +1,12 @@
 #include "Sensor.h"
 
+// Default constructor for the Sensor class.
+// Initializes the sensor with default values.
+Sensor::Sensor() {
+    arduinoPin = -1;    // Invalid pin
+    id = "";            // Empty ID
+}
+
 // Constructor for the Sensor class.
 // Initializes the sensor with the specified Arduino pin and ID.
 // Configures the pin as an input for reading sensor data.
