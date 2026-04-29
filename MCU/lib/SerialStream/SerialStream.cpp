@@ -3,11 +3,11 @@
 
 SerialStream::SerialStream(String comPort){
     port = comPort;     // Set the port used (acting as a name)
-    Serial.begin(9600); // Start the serial communication
+    //Serial.begin(9600); // Start the serial communication
 }
 
 void SerialStream::Write(String data){
-    Serial.println( port + ":" + data );
+    Serial.println( data );
 }
 
 bool SerialStream::CheckConnection(){
