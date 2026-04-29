@@ -1,7 +1,6 @@
+#pragma once
 #include "../Actuator/Actuator.h"
 #include <Arduino.h>
-
-using namespace std;
 
 class Buzzer: public Actuator{
 

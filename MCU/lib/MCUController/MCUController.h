@@ -1,6 +1,5 @@
+#pragma once
 #include <Arduino.h>
-using namespace std;
-
 #include "..\Actuator\Actuator.h"
 #include "..\Buzzer\Buzzer.h"
 #include "..\Notification\Notification.h"
@@ -8,7 +7,6 @@ using namespace std;
 #include "..\Sensor\Sensor.h"
 #include "..\SerialStream\SerialStream.h"
 
-using namespace std;
 
 class MCUController{
 

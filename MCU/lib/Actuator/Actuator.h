@@ -1,5 +1,5 @@
+#pragma once
 #include <Arduino.h>
-using namespace std;  
 
 class Actuator{
     protected:
