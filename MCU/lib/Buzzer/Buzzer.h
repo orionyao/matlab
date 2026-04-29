@@ -3,7 +3,7 @@
 
 using namespace std;
 
-class Buzzer: Actuator{
+class Buzzer: public Actuator{
 
     private:
         int     alarmFrequency; // The frequency the alarm sounds at (in its peak)
