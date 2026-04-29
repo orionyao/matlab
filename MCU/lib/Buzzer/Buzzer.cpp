@@ -22,10 +22,3 @@ void Buzzer::Activate(int frequency) {
     tone(arduinoPin, alarmFrequency);  // Play the tone on the buzzer pin
     state = true;  // Update internal state to true
 }
-
-
-// deactivation function for the buzzer, setting the pin LOW
-void Actuator::Deactivate() {
-    digitalWrite(arduinoPin, LOW);  // This sets the pin LOW
-    state = false;  // Update internal state to false
-}
