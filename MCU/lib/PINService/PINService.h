@@ -1,13 +1,13 @@
-#include <string>
+#include <Arduino.h>
 using namespace std;
 
 class PINService{
 
     private:
-        string          PINcode;        // The encrypted PIN that is stored
-        const string    PIN_filename;   // The name of the file that stores the PIN
+        String          PINcode;        // The encrypted PIN that is stored
+        const String    PIN_filename;   // The name of the file that stores the PIN
 
-        string  Encrypt(char pin[4]);   // Translates the PIN into an encrypted message. Avoids allowing any knowledge of how to decrypt any data.
+        String  Encrypt(char pin[4]);   // Translates the PIN into an encrypted message. Avoids allowing any knowledge of how to decrypt any data.
     
     public:
         PINService();

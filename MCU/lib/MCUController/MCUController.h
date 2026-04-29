@@ -1,4 +1,5 @@
-#include <string>
+#include <Arduino.h>
+using namespace std;
 
 #include "..\Actuator\Actuator.h"
 #include "..\Buzzer\Buzzer.h"
@@ -27,11 +28,11 @@ class MCUController{
 
         bool    PollSensors();              // Polls all sensors and checks if criteria meets condition for sending alarm
         bool    PollFacialRecognition();    // Polls facial recognition if it has detected anything
-        string  CheckAppMessages();         // Checks if the app has sent any messages e.g. the PIN
+        String  CheckAppMessages();         // Checks if the app has sent any messages e.g. the PIN
         void    AlarmSequence();            // Initiates the alarm sequence 
     
     public:
-        MCUController();  
+        MCUController(int pin_doorLock, int pin_motionSensor, int pin_buzzer, int pin_solenoid);  
 
         void    Main();     // Checks all sensors and if facial recognition has detected something. 
                             // if the sensor state has changed then it sends a notification.

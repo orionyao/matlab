@@ -1,7 +1,6 @@
-#include <iostream>
-
-using namespace std;
+#include <MCUController.h>
 
 int main(){
-    std::cout << "Hello world!";
+    MCUController controller = MCUController(2, 3, 4, 5); 
+    controller.Main();
 }
