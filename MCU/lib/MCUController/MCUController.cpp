@@ -16,3 +16,7 @@ MCUController::MCUController(int pin_doorLock, int pin_motionSensor, int pin_buz
     
     // PIN Service is initialised by default.
 };
+
+void MCUController::Main(){
+    app.Write("MCU:Hello!");
+}
