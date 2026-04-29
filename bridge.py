@@ -33,6 +33,8 @@ try:
                 clientSocket.send(data[3:])
             elif id == "FAC":
                 facialRecognitionSocket.send(data[3:])
+            elif id == "MCU": # MCU:notification,red,wrweufhsdeihuhf
+                connection.write(data[3:])
             else:
                 print("Received data with invalid ID: " + data)
 
