@@ -1,9 +1,8 @@
 #include <Arduino.h>
 #include ".\SerialStream.h"
 
-SerialStream::SerialStream(String comPort){
-    port = comPort;     // Set the port used (acting as a name)
-    //Serial.begin(9600); // Start the serial communication
+SerialStream::SerialStream(){
+    Serial.begin(9600); // Start the serial communication
 }
 
 void SerialStream::Write(String data){
