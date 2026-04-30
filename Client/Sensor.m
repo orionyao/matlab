@@ -1,60 +1,58 @@
 classdef Sensor < handle
     % SENSOR: Represents a hardware sensor within the alarm system.
-    % This class manages individual sensor data, status, and communication
-    % via the SerialReceiver as defined in the UML class diagram.
+    % Optimized per Ryan's instructions to support hardware bypass.
 
     properties (Access = private)
-        serialReceiver      % Reference to the Serial object for communication
         sensorID            % int: Unique identifier for the sensor
-        sensorValue         % float: Current numerical value/reading from sensor
-        sensorStatus        % bool: True if sensor is active/functioning
+        sensorValue         % float: Current numerical value/reading
+        sensorStatus        % bool: True if sensor is active
     end
 
     methods
         %% Constructor
         function obj = Sensor(id)
             % SENSOR Construct an instance of this class
-            % Assigns a unique ID and initializes default status.
+            % Defensive check: If no ID is provided, default to 0 to avoid errors.
             if nargin > 0
                 obj.sensorID = id;
             else
-                obj.sensorID = 0; % Default ID
+                obj.sensorID = 0; 
+                fprintf('Warning: No ID provided for Sensor. Defaulting to ID 0.\n');
             end
             
             obj.sensorValue = 0.0;
-            obj.sensorStatus = true; % Default to active
-            
+            obj.sensorStatus = true;
             fprintf('Sensor ID %d initialized.\n', obj.sensorID);
         end
 
-        %% Public Methods defined in UML
+        %% Public Methods
         function data = readData(obj)
-            % READDATA: Fetches raw data string from the serial interface.
-            % In a real scenario, this calls serialReceiver methods.
-            data = "Raw Sensor Data Stream"; % Placeholder for serial logic
+            % READDATA: Fetches data from hardware.
+            % Ryan's Instruction: Bypass if no Arduino is available.
+            
+            % --- HARDWARE BYPASS START ---
+            % Simply return a mock value for UI testing
+            obj.sensorValue = 20 + rand()*5; % Generate mock temperature/reading
+            data = sprintf('Sensor %d Reading: %.2f', obj.sensorID, obj.sensorValue);
+            return; 
+            % --- HARDWARE BYPASS END ---
         end
 
         function value = getValue(obj)
-            % GETVALUE: Returns the most recent sensor reading.
+            % GETVALUE: Returns the most recent reading.
             value = obj.sensorValue;
         end
 
         function status = checkStatus(obj)
-            % CHECKSTATUS: Returns the operational status of the sensor.
+            % CHECKSTATUS: Returns the operational status.
             status = obj.sensorStatus;
         end
 
         function displaySensor(obj)
-            % DISPLAYSENSOR: Prints sensor information to the command window.
+            % DISPLAYSENSOR: Prints info to the command window.
             fprintf('--- Sensor Report ---\n');
             fprintf('ID: %d | Status: %d | Current Value: %.2f\n', ...
                 obj.sensorID, obj.sensorStatus, obj.sensorValue);
-        end
-
-        function pingSensor(obj)
-            % PINGSENSOR: Sends a heartbeat to check if hardware is responsive.
-            fprintf('Pinging Sensor %d...\n', obj.sensorID);
-            % Logic to verify connection would go here.
         end
     end
 end
