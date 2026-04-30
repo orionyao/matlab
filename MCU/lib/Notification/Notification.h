@@ -1,6 +1,6 @@
+#pragma once
 #include <Arduino.h>
 #include "..\SerialStream\SerialStream.h"
-using namespace std;
 
 class Notification{
 

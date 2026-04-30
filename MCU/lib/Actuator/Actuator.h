@@ -1,5 +1,5 @@
+#pragma once
 #include <Arduino.h>
-using namespace std;  
 
 class Actuator{
     protected:
@@ -8,6 +8,7 @@ class Actuator{
         String  id;             // The name of the actuator
     
     public:
+        Actuator();                         // Default constructor
         Actuator(int pin, String actuatorID);
 
         void    Activate();     // Activates the actuator

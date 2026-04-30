@@ -1,5 +1,5 @@
+#pragma once
 #include <Arduino.h>
-using namespace std;
 
 class Sensor{
 
@@ -8,6 +8,7 @@ class Sensor{
         String  id;             // The name of the sensor
     
     public:
+        Sensor();                           // Default constructor
         Sensor(int pin, String sensorID);
 
         bool    ReadState();    // Gets the current state of the sensor
