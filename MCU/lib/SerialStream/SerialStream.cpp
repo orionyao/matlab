@@ -2,7 +2,7 @@
 #include ".\SerialStream.h"
 
 SerialStream::SerialStream(){
-    Serial.begin(9600); // Start the serial communication
+    //Serial.begin(9600); // Start the serial communication
 }
 
 void SerialStream::Write(String data){
