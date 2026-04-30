@@ -7,10 +7,9 @@ using namespace std;
 // Constructor for the PINService class.
 // Initializes the PIN filename and sets a default PIN ('1234') by encrypting it.
 PINService::PINService() : PIN_filename("pin.txt") {
-    PINcode = Encrypt(defaultPIN);  // Encrypt and store the default PIN
     PINHash = LoadPIN(); // Load the stored PIN hash from EEPROM
     if (PINHash.length() == 0) {
-        char defaultPIN[4] = {'1', '2', '3', '4'}; // Default PIN
+        char defaultPIN[4] = { '1', '2', '3', '4' }; // Default PIN
         PINHash = Encrypt(defaultPIN);  // Encrypt the default PIN
         SavePIN(PINHash);
     }
