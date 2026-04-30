@@ -1,16 +1,16 @@
 #include <Arduino.h>
 #include ".\MCUController.h"
 
-MCUController controller = MCUController(30, 40, 7, 8, 22); // What is the solenoid pin?
+// MCUController controller = MCUController(30, 40, 7, 8, 22); // What is the solenoid pin?
 
-void setup(){
-    Serial.begin(9600);
-}
+// void setup(){
+  //  Serial.begin(9600);
+//}
 
-void loop(){
-    controller.Main();
-    delay(50);
-}
+//void loop(){
+   // controller.Main();
+   // delay(50);
+//}
 
 
 
