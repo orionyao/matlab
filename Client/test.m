@@ -5,11 +5,20 @@ ClientPort = SerialReceiver(5001, "CLI");
 FRPort = SerialReceiver(5002, "FAC");
 
 pause(1)
+
 while true
-    ClientPort.Write("FAC:test");
     
     while ( FRPort.CheckForData() == false )
-        pause(1)
+        pause(0.01)
     end
-    disp("Read in: " + FRPort.Read())
+    response = FRPort.Read();
+    disp(response)
+
+    if ( startsWith(response, "POLL") )
+        randChange = randi(2)-1;
+        response = "MCU:POLL:" + int2str(randChange);
+        FRPort.Write(response);
+        disp("Written" + response);
+    end
+
 end
