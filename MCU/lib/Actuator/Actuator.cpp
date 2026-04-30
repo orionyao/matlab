@@ -1,14 +1,6 @@
 #include "Actuator.h"
 #include <arduino.h>
 
-// Default constructor for the Actuator class.
-// Initializes the actuator with default values.
-Actuator::Actuator() {
-    arduinoPin = -1;    // Invalid pin
-    id = "";            // Empty ID
-    state = false;      // Initialize state to false (off)
-}
-
 // Constructor for the Actuator class.
 // Initializes the actuator with the specified Arduino pin and ID.
 // Sets the initial state to false (deactivated) and configures the pin as output.
