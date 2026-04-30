@@ -9,7 +9,7 @@ pause(1)
 while true
     
     while ( FRPort.CheckForData() == false )
-        pause(0.01)
+        pause(0.01);
     end
     response = FRPort.Read();
     disp(response)
@@ -18,7 +18,17 @@ while true
         randChange = randi(2)-1;
         response = "MCU:POLL:" + int2str(randChange);
         FRPort.Write(response);
-        disp("Written" + response);
+        disp("Written: " + response);
+
+        % For testing, once a 1 is written then the alarm is sounded, wait for a bit then send the disarm request
+        %if ( randChange == 1 )
+            %pause(5);
+            %FRPort.Write("MCU:DISARM");
+            %pause(5); % Wait the  disarm command
+            %FRPort.Write("MCU:ARM");
+            %pause(5); % Let the system arm and wait the correct grace period
+        %end
+
     end
 
 end
