@@ -14,8 +14,6 @@ void loop(){
     //test(); // Jacob use this pls <--
 }
 
-/*
-
 // Left this test for jacob ;)
 #include "..\lib\Sensor\Sensor.h"
 #include "..\lib\Buzzer\Buzzer.h"
@@ -43,4 +41,4 @@ void test(){
         alarm.Deactivate();  // Turn off buzzer when door is HIGH
     }
     delay(100);
-}*/
+}
