@@ -20,14 +20,19 @@
 #include "..\lib\Buzzer\Buzzer.h"
 #include "..\lib\Actuator\Actuator.h"
 #include <Arduino.h>
-#include ".\MCUController.h"
-void setup(){}
-void loop(){
-    Sensor doorLock(30, "DoorLock");
-    Sensor motionSensor(40, "MotionSensor");
-    Buzzer alarm(7, "Alarm");
-    
+
+Sensor doorLock(30, "DoorLock");
+Sensor motionSensor(40, "MotionSensor");
+Buzzer alarm(7, "Alarm");
+Actuator solenoid(22, "Solenoid");
+
+void setup(){
     Serial.begin(9600);
+    delay(2000); // Wait for 2 seconds before starting the test
+    Serial.println("=== Burglar Alarm System Test ===");
+}
+
+void loop(){
     bool doorLockState = doorLock.ReadState();
     bool motionState = motionSensor.ReadState();
     
@@ -37,11 +42,13 @@ void loop(){
     Serial.println(motionState ? "HIGH" : "LOW");
     
     // Trigger buzzer if door lock is LOW or motion is detected
-    if (!doorLockState || motionState == HIGH) {
-        Serial.println(">>> BUZZER ACTIVATED - Door Lock is LOW!");
-        alarm.Activate(1000);  // Activate at 1000 Hz
+    if (!doorLockState || motionState) {
+        Serial.println(">>> ALARM ACTIVATED - Door Lock is LOW or Motion Detected!");
+        alarm.Activate(1000);
+        solenoid.Activate();
     } else {
-        alarm.Deactivate();  // Turn off buzzer when door is HIGH
+        alarm.Deactivate();
+        solenoid.Deactivate();
     }
-    delay(100);
+    delay(500);
 }
