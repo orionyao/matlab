@@ -1,11 +1,4 @@
 #include "Buzzer.h"
-#include "actuator.h"
-
-// Default constructor for the Buzzer class.
-// Initializes the buzzer with default values.
-Buzzer::Buzzer() 
-    : Actuator(), alarmFrequency(1000) {
-}
 
 // Constructor for the Buzzer class.
 // Inherits from Actuator and initializes with the specified pin and ID.
@@ -21,4 +14,8 @@ void Buzzer::Activate(int frequency) {
     alarmFrequency = frequency;  // Update the alarm frequency
     tone(arduinoPin, alarmFrequency);  // Play the tone on the buzzer pin
     state = true;  // Update internal state to true
+}
+void Buzzer::Deactivate() {
+    noTone(arduinoPin);  // Stop the tone on the buzzer pin
+    Actuator::Deactivate();  // calls actuator's Deactivate to set state to false
 }
