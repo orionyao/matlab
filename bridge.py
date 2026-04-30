@@ -44,7 +44,7 @@ try:
         data = ""
         receivedData = False
         # Iterate through each connection and check if it has read anything (timout of 10ms to allow serial)
-        readable, _, _ = select.select( [clientConnection, frConnection], [], [], 0.01) 
+        readable, _, _ = select.select( [clientConnection, frConnection], [], [], 0.001) 
         for sock in readable:
             receivedData = True
             data = sock.recv(1024).decode('utf-8')
