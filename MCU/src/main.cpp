@@ -1,7 +1,7 @@
 #include <Arduino.h>
 #include ".\MCUController.h"
 
-MCUController controller = MCUController(1, 1, 1, 1);
+MCUController controller = MCUController(30, 40, 7, 8, 22); // What is the solenoid pin?
 
 void setup(){
     Serial.begin(9600);
@@ -9,7 +9,7 @@ void setup(){
 
 void loop(){
     controller.Main();
-    delay(1000);
+    delay(50);
 }
 
 
