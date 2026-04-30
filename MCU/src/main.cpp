@@ -1,28 +1,27 @@
+#include <Arduino.h>
+#include ".\MCUController.h"
 
+MCUController controller = MCUController(30, 40, 7, 22, 22); // I put the LED on 22 temporarily (last parameter) so will need changing
 
-// MCUController controller = MCUController(30, 40, 7, 8, 22); // What is the solenoid pin?
+void setup(){
+    Serial.begin(9600);
+}
 
-// void setup(){
-  //  Serial.begin(9600);
-//}
+void loop(){
+    controller.Main();
+    delay(100);
 
-//void loop(){
-   // controller.Main();
-   // delay(50);
-//}
+    //test(); // Jacob use this pls <--
+}
 
-
-
-
+/*
 
 // Left this test for jacob ;)
 #include "..\lib\Sensor\Sensor.h"
 #include "..\lib\Buzzer\Buzzer.h"
 #include "..\lib\Actuator\Actuator.h"
-#include <Arduino.h>
-#include ".\MCUController.h"
-void setup(){}
-void loop(){
+
+void test(){
     Sensor doorLock(30, "DoorLock");
     Sensor motionSensor(40, "MotionSensor");
     Buzzer alarm(7, "Alarm");
@@ -44,4 +43,4 @@ void loop(){
         alarm.Deactivate();  // Turn off buzzer when door is HIGH
     }
     delay(100);
-}
+}*/
