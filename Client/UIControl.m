@@ -1,27 +1,46 @@
 classdef UIControl < handle
-    % UICONTROL: Enhanced UI layout for displaying necessary info
-    
+    % UICONTROL: Manages visual settings and sensor display messages.
+    % Enhanced to display sensor readings as required by the team.
+
     properties (Access = private)
         fontSize = 12
         theme = "Dark"
-        statusDisplay       % Reference to UI Status component
+        displayMessage = "System Ready"
     end
 
     methods
+        %% Constructor
         function obj = UIControl()
-            % Layout initialization (Nice layout per requirements)
-            fprintf('UI Layout: Nice display with status and sensor zones.\n');
+            % Initializes UI settings with default values
+            obj.fontSize = 12;
+            obj.theme = "Dark";
+            obj.displayMessage = "System Ready";
+            fprintf('UIControl initialized with %s theme.\n', obj.theme);
         end
 
+        %% Public Methods
         function updateSensorDisplay(obj, sensorData)
-            % Requirement: "Currently there is no display for the sensors"
-            % This function fills that gap.
-            fprintf('Updating UI with Sensor Data: %s\n', sensorData);
+            % UPDATESENSORDISPLAY: Fills the gap mentioned by Ryan.
+            % Prints out sensor readings to simulate UI display updates.
+            obj.displayMessage = "Active Data: " + sensorData;
+            fprintf('UI Display -> [Sensors Zone]: %s\n', sensorData);
         end
 
-        function setStatus(obj, msg)
-            % Uses statics-like behavior via handle class consistency
-            fprintf('UI STATUS: %s\n', msg);
+        function setStatus(obj, statusMsg)
+            % SETSTATUS: Updates the main system status on UI.
+            obj.displayMessage = statusMsg;
+            fprintf('UI Display -> [System Status]: %s\n', obj.displayMessage);
+        end
+
+        function showAlarm(obj, alarmMsg)
+            % SHOWALARM: Shows a specific alarm/alert message.
+            obj.displayMessage = "ALARM ALERT: " + alarmMsg;
+            fprintf('UI Display -> [ALARM]: %s\n', obj.displayMessage);
+        end
+
+        function size = getFontSize(obj)
+            % GETFONTSIZE: Returns the current font size.
+            size = obj.fontSize;
         end
     end
 end
