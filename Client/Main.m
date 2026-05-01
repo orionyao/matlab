@@ -1,16 +1,14 @@
 classdef Main < handle
     % MAIN: Optimized controller for Burglar Alarm System
-    % Integrates UI, Sensors, and PIN Service as per Ryan's instructions.
+    % Integrates UI, Sensors, PIN Service, SerialReceiver, and checklist features.
 
     properties
         ui                  % Instance of UIControl
         sensors             % Array of Sensor objects
         systemState         % "ARMED", "DISARMED", "LOCKED"
         inactivityTimer     % 30s timeout timer
-<<<<<<< HEAD
         clientPort          % Port for CLIENT
-=======
-        guestAccessGranted  % Logical flag for guest bypass (New requirement support)
+        guestAccessGranted  % Logical flag for guest bypass
 
         % =========================
         % Added properties for checklist requirements
@@ -26,7 +24,6 @@ classdef Main < handle
         biometricDataConsent        % User must consent before biometric data is stored
 
         trainedFaces                % Stores added/trained face information
->>>>>>> f8ae65a (Update client checklist features)
     end
 
     methods
@@ -34,7 +31,7 @@ classdef Main < handle
             % Initialization
             obj.ui = UIControl();
             obj.systemState = "DISARMED";
-            obj.guestAccessGranted = false; % Default false
+            obj.guestAccessGranted = false;
 
             % =========================
             % Added initialization
@@ -52,8 +49,6 @@ classdef Main < handle
             obj.trainedFaces = strings(0);
 
             % Initialize sensors
-            % Original code kept: obj.sensors = [Sensor(1), Sensor(2)];
-            % Added more meaningful sensor names/types
             obj.sensors = [ ...
                 Sensor(1, "Door Sensor", "Sensor"), ...
                 Sensor(2, "Window Sensor", "Sensor"), ...
@@ -69,20 +64,26 @@ classdef Main < handle
                 'Period', 30, ...
                 'TimerFcn', @(~,~)obj.handleInactivityTimeout());
 
-            % =========================
-            % Added regular sensor polling timer
-            % This supports: list of sensors regularly obtained
-            % =========================
+            % Setup Sensor Polling Timer
             obj.sensorPollTimer = timer('Name', 'SensorPollTimer', ...
                 'ExecutionMode', 'fixedSpacing', ...
                 'Period', 5, ...
                 'TimerFcn', @(~,~)obj.pollSensors());
 
             fprintf('Main Client successfully initialized.\n');
-<<<<<<< HEAD
-            obj.clientPort = SerialReceiver(5001, "CLI");
-            pause(0.01);
-=======
+
+            % Try to connect to SerialReceiver.
+            % If bridge is not running, continue in simulation mode.
+            try
+                obj.clientPort = SerialReceiver(5001, "CLI");
+                pause(0.01);
+                obj.logEvent("SerialReceiver connected on port 5001.");
+            catch ME
+                obj.clientPort = [];
+                fprintf("SerialReceiver not connected. Running in simulation mode.\n");
+                fprintf("Reason: %s\n", ME.message);
+                obj.logEvent("SerialReceiver not connected. Simulation mode enabled.");
+            end
 
             obj.ui.setStatus("Main Client initialized");
             obj.logEvent("Main Client initialized");
@@ -92,8 +93,7 @@ classdef Main < handle
             obj.setOperationStatus(true, true);
             obj.showSensorList();
 
-            % Original PIN request kept
->>>>>>> f8ae65a (Update client checklist features)
+            % Show PIN login screen
             obj.requestPIN();
         end
 
@@ -119,8 +119,6 @@ classdef Main < handle
 
         function pollSensors(obj)
             % POLLING LOGIC
-            % Ryan's Instruction: If no Arduino, return true/skip read-write.
-            %
             % Added:
             % 1. regularly obtains sensor list
             % 2. displays sensor and actuator status with timestamp
@@ -135,13 +133,11 @@ classdef Main < handle
             for s = obj.sensors
                 s.readData();
 
-                % Fetch status and print timestamp
                 [statusMsg, isTripped] = s.getDetailedStatus();
 
                 sensorStatusList(end+1) = string(statusMsg);
                 obj.logEvent(string(statusMsg));
 
-                % Update special operation states
                 if s.type == "CCTV"
                     obj.cctvInOperation = s.isOperating;
                 end
@@ -150,7 +146,6 @@ classdef Main < handle
                     obj.faceRecognitionInOperation = s.isOperating;
                 end
 
-                % Requirement: Trigger alarm if tripped while armed
                 if isTripped && strcmp(obj.systemState, "ARMED")
                     obj.systemState = "LOCKED";
                     obj.ui.setAlarmStatus( ...
@@ -163,7 +158,6 @@ classdef Main < handle
             obj.ui.displaySensorList(sensorStatusList);
             obj.showOperationStatus();
 
-            % --- SKIP HARDWARE CHECK (BYPASS) ---
             return;
         end
 
@@ -175,7 +169,7 @@ classdef Main < handle
                 obj.systemState = "DISARMED";
                 obj.ui.setStatus("Guest Access: System Unlocked without PIN");
                 obj.logEvent("Guest access used. System unlocked without PIN.");
-                obj.guestAccessGranted = false; % Reset flag
+                obj.guestAccessGranted = false;
                 requestPINResult = true;
                 return;
             end
@@ -184,7 +178,18 @@ classdef Main < handle
             obj.ui.setStatus("System Locked - Enter PIN");
             obj.logEvent("System locked. PIN requested.");
 
-            pin = PIN(obj.clientPort);
+            % Some PIN versions accept SerialReceiver, some do not.
+            % This keeps it compatible with both versions.
+            try
+                if isempty(obj.clientPort)
+                    pin = PIN();
+                else
+                    pin = PIN(obj.clientPort);
+                end
+            catch
+                pin = PIN();
+            end
+
             result = pin.show();
 
             if result
@@ -230,7 +235,7 @@ classdef Main < handle
         end
 
         % =====================================================
-        % Added functions for the 11 checklist requirements
+        % Added functions for checklist requirements
         % =====================================================
 
         function armSystem(obj)
@@ -259,8 +264,8 @@ classdef Main < handle
         end
 
         function setOperationStatus(obj, cctvStatus, faceStatus)
-            % Requirement 11:
-            % The system should show if the CCTV and facial recognition is in operation.
+            % Requirement:
+            % The system should show if CCTV and facial recognition are in operation.
 
             obj.cctvInOperation = logical(cctvStatus);
             obj.faceRecognitionInOperation = logical(faceStatus);
@@ -279,12 +284,10 @@ classdef Main < handle
         end
 
         function showOperationStatus(obj)
-            % Shows CCTV and facial recognition operation status
             obj.ui.displayOperationStatus(obj.cctvInOperation, obj.faceRecognitionInOperation);
         end
 
         function showSensorList(obj)
-            % Shows current list of sensors and actuators
             sensorStatusList = strings(0);
 
             for s = obj.sensors
@@ -297,9 +300,6 @@ classdef Main < handle
         end
 
         function addNotification(obj, msg)
-            % Requirement:
-            % notifications can be displayed at any time
-
             ts = string(datetime('now', 'Format', 'yyyy-MM-dd HH:mm:ss'));
             fullMsg = "[" + ts + "] " + string(msg);
 
@@ -313,10 +313,8 @@ classdef Main < handle
 
         function trainNewFace(obj, personName, imagePath)
             % Requirement:
-            % User can upload photo to add/train a new face
-            %
+            % User can upload photo to add/train a new face.
             % This is currently simulated.
-            % Later, imagePath can be sent to facial recognition module.
 
             if nargin < 3
                 imagePath = "";
@@ -342,7 +340,7 @@ classdef Main < handle
 
         function setDataDownloadChoice(obj, choice)
             % Requirement:
-            % User can choose whether to download data
+            % User can choose whether to download data.
 
             obj.dataDownloadEnabled = logical(choice);
 
@@ -357,6 +355,7 @@ classdef Main < handle
 
         function downloadData(obj)
             % Simulated data download
+
             if ~obj.dataDownloadEnabled
                 obj.ui.setAlarmStatus("Data download is disabled by user choice.");
                 obj.logEvent("Download blocked because user disabled data download.");
@@ -375,7 +374,7 @@ classdef Main < handle
 
         function setEventRecordingConsent(obj, choice)
             % Requirement:
-            % User can agree not to store event recordings
+            % User can agree or disagree to store event recordings.
 
             obj.eventRecordingConsent = logical(choice);
 
@@ -390,7 +389,7 @@ classdef Main < handle
 
         function setBiometricDataConsent(obj, choice)
             % Requirement:
-            % System needs user consent before storing biometric data
+            % System needs user consent before storing biometric data.
 
             obj.biometricDataConsent = logical(choice);
 
@@ -406,10 +405,7 @@ classdef Main < handle
         function setFontSizeMode(obj, mode)
             % Requirement:
             % Font size selection: small / medium / large
-            %
-            % Small = 14
-            % Medium = 18
-            % Large = 24
+            % Small = 14, Medium = 18, Large = 24
 
             obj.ui.setFontSizeMode(mode);
             obj.logEvent("Font size mode changed to " + string(mode));
@@ -425,8 +421,7 @@ classdef Main < handle
 
         function applyDefaultAccessibility(obj)
             % Requirement:
-            % background and text need good contrast
-            % font size should follow allowed range
+            % Background and text need good contrast.
 
             obj.ui.setFontSizeMode("medium");
             obj.ui.setHighContrastTheme();
@@ -435,7 +430,7 @@ classdef Main < handle
 
         function logEvent(obj, msg)
             % Requirement:
-            % display sensor/actuator status and record timestamp
+            % Display sensor/actuator status and record timestamp.
 
             ts = string(datetime('now', 'Format', 'yyyy-MM-dd HH:mm:ss'));
             logMsg = "[" + ts + "] " + string(msg);
