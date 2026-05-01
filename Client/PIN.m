@@ -15,7 +15,7 @@ classdef PIN < handle
         function obj = PIN()
         end
 
-        %% 🔹 SHOW PIN POPUP
+        %% SHOW PIN POPUP
         function result = show(obj)
 
             obj.enteredPIN = "";
@@ -63,7 +63,7 @@ classdef PIN < handle
             result = obj.isAuthenticated;
         end
 
-        %% 🔹 BUTTON HANDLER
+        %% BUTTON HANDLER
         function handleButton(obj, val)
 
             if obj.checkLockout()
@@ -82,19 +82,19 @@ classdef PIN < handle
             end
         end
 
-        %% 🔹 INPUT
+        %% INPUT
         function inputDigit(obj, digit)
             obj.enteredPIN = obj.enteredPIN + digit;
             obj.displayField.Value = repmat('*',1,strlength(obj.enteredPIN));
         end
 
-        %% 🔹 CLEAR
+        %% CLEAR
         function clearPIN(obj)
             obj.enteredPIN = "";
             obj.displayField.Value = "";
         end
 
-        %% 🔹 VALIDATE (MCU)
+        %% VALIDATE (MCU)
         function validatePIN(obj, input)
 
             obj.sendPINToMCU(input);
@@ -117,7 +117,7 @@ classdef PIN < handle
             end
         end
 
-        %% 🔹 FORGOT PIN FLOW
+        %% FORGOT PIN BUTTON
         function forgotPIN(obj)
 
             prompt = {'Enter new PIN:'};
@@ -135,7 +135,7 @@ classdef PIN < handle
             obj.displayField.Value = "PIN RESET";
         end
 
-        %% 🔹 MCU SEND
+        %% MCU SEND
         function sendPINToMCU(~, pin)
             fprintf("MCU:PIN:CHECK:%s\n", pin);
         end
@@ -144,12 +144,12 @@ classdef PIN < handle
             fprintf("MCU:PIN:UPDATE:%s\n", pin);
         end
 
-        %% 🔹 MCU RECEIVE (SIMULATION)
+        %% MCU RECEIVE (SIMULATION)
         function result = receiveValidationResult(~)
             result = rand() > 0.5; % simulate
         end
 
-        %% 🔹 LOCKOUT
+        %% LOCKOUT
         function startLockout(obj)
             obj.isLocked = true;
             obj.lockoutEndTime = datetime('now') + seconds(60);
