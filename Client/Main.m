@@ -25,6 +25,7 @@ classdef Main < handle
                 'TimerFcn', @(~,~)obj.handleInactivityTimeout());
             
             fprintf('Main Client successfully initialized.\n');
+            obj.requestPIN();
         end
 
         function pollSensors(obj)
@@ -41,26 +42,43 @@ classdef Main < handle
         end
 
         function requestPIN(obj)
-            % Integration with Ashwin's PINService
-            % Requirement: Hide main screen and show PIN entry
-            fprintf('Calling Ashwin''s PINService.Display...\n');
-            
-            % Placeholder for Ashwin's function:
-            % PINService.Display(); 
-            
-            % Once verified, the main screen should reappear
+            obj.systemState = "LOCKED";
+            obj.ui.setStatus("System Locked - Enter PIN");
+
+            pin = PIN();
+            result = pin.show();
+
+            if result
+                obj.systemState = "DISARMED";
+                obj.ui.setStatus("System Disarmed");
+            else
+                obj.ui.setStatus("Access Denied");
+            end
         end
 
         function handleInactivityTimeout(obj)
-            % Requirement: Call PIN display on inactivity
             fprintf('Inactivity detected. Locking system...\n');
+
             obj.systemState = "LOCKED";
-            obj.requestPIN();
+            obj.ui.setStatus("System Locked");
+
+            result = obj.requestPIN();
+
+            if result
+                obj.systemState = "DISARMED";
+                obj.ui.setStatus("System Unlocked");
+            end
         end
         
         function disarmSystem(obj)
-            % Requirement: Must verify PIN to disarm
-            obj.requestPIN();
+            result = obj.requestPIN();
+
+            if result
+                obj.systemState = "DISARMED";
+                obj.ui.setStatus("System Disarmed");
+            else
+                obj.ui.setStatus("Access Denied");
+            end
         end
     end
 end
