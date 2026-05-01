@@ -7,12 +7,18 @@ classdef PIN < handle
         lockoutEndTime datetime
         isAuthenticated = false
 
+        clientPort
         fig
         displayField
     end
 
     methods
-        function obj = PIN()
+        function obj = PIN(clientPort)
+            if nargin > 0
+                obj.clientPort = clientPort;
+            else
+                obj.clientPort = [];
+            end
         end
 
         %% SHOW PIN POPUP
@@ -96,6 +102,10 @@ classdef PIN < handle
 
         %% VALIDATE (MCU)
         function validatePIN(obj, input)
+            if obj.checkLockout()
+                obj.displayField.Value = "LOCKED";
+                return;
+            end
 
             obj.sendPINToMCU(input);
             result = obj.receiveValidationResult();
@@ -106,13 +116,13 @@ classdef PIN < handle
 
                 uiresume(obj.fig);
                 delete(obj.fig);
-
             else
                 obj.attemptCount = obj.attemptCount + 1;
                 obj.displayField.Value = "ERROR";
 
                 if obj.attemptCount >= obj.maxAttempts
                     obj.startLockout();
+                    obj.displayField.Value = "LOCKED";
                 end
             end
         end
@@ -136,17 +146,44 @@ classdef PIN < handle
         end
 
         %% MCU SEND
-        function sendPINToMCU(~, pin)
-            fprintf("MCU:PIN:CHECK:%s\n", pin);
+        function sendPINToMCU(obj, pin)
+            msg = "MCU:PIN:CHECK:" + pin;
+            obj.clientPort.Write(msg);
         end
 
-        function sendUpdateToMCU(~, pin)
-            fprintf("MCU:PIN:UPDATE:%s\n", pin);
+        function sendUpdateToMCU(obj, pin)
+            msg = "MCU:PIN:UPDATE:" + pin;
+            obj.clientPort.Write(msg);
         end
 
-        %% MCU RECEIVE (SIMULATION)
-        function result = receiveValidationResult(~)
-            result = rand() > 0.5; % simulate
+        %% MCU RECEIVE
+        function result = receiveValidationResult(obj)
+            result = false;
+            timeout = 5; 
+            startTime = tic;
+
+            while toc(startTime) < timeout
+                if obj.clientPort.CheckForData()
+                    response = obj.clientPort.Read();
+
+                    if startsWith(response, "CLI:PIN:CHECK:")
+                        parts = split(response, ":");
+
+                        if numel(parts) >= 4
+                            validationResult = upper(parts(4));
+
+                            if validationResult == "TRUE"
+                                result = true;
+                            else
+                                result = false;
+                            end
+
+                            return;
+                        end
+                    end
+                end
+                pause(0.01);
+            end
         end
 
         %% LOCKOUT
