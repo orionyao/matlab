@@ -1,23 +1,23 @@
 classdef Sensor < handle
     % SENSOR: Represents a hardware sensor within the alarm system.
-    % Optimized per Ryan's instructions to support hardware bypass.
+    % Optimized to match UML and support hardware bypass during demos.
 
     properties (Access = private)
         sensorID            % int: Unique identifier for the sensor
         sensorValue         % float: Current numerical value/reading
-        sensorStatus        % bool: True if sensor is active
+        sensorStatus        % bool: True if sensor is active/functioning
     end
 
     methods
         %% Constructor
         function obj = Sensor(id)
-            % SENSOR Construct an instance of this class
-            % Defensive check: If no ID is provided, default to 0 to avoid errors.
+            % SENSOR: Construct an instance of the class.
+            % Includes a defensive check if no ID is provided.
             if nargin > 0
                 obj.sensorID = id;
             else
                 obj.sensorID = 0; 
-                fprintf('Warning: No ID provided for Sensor. Defaulting to ID 0.\n');
+                fprintf('Warning: No ID provided for Sensor. Defaulting to 0.\n');
             end
             
             obj.sensorValue = 0.0;
@@ -27,12 +27,12 @@ classdef Sensor < handle
 
         %% Public Methods
         function data = readData(obj)
-            % READDATA: Fetches data from hardware.
-            % Ryan's Instruction: Bypass if no Arduino is available.
+            % READDATA: Fetches sensor reading.
+            % Ryan's Instruction: Bypass reading from hardware if no Arduino.
             
             % --- HARDWARE BYPASS START ---
-            % Simply return a mock value for UI testing
-            obj.sensorValue = 20 + rand()*5; % Generate mock temperature/reading
+            % Simulate real sensor value fluctuations for the UI
+            obj.sensorValue = 20 + rand() * 5; 
             data = sprintf('Sensor %d Reading: %.2f', obj.sensorID, obj.sensorValue);
             return; 
             % --- HARDWARE BYPASS END ---
@@ -44,12 +44,12 @@ classdef Sensor < handle
         end
 
         function status = checkStatus(obj)
-            % CHECKSTATUS: Returns the operational status.
+            % CHECKSTATUS: Returns operational status.
             status = obj.sensorStatus;
         end
 
         function displaySensor(obj)
-            % DISPLAYSENSOR: Prints info to the command window.
+            % DISPLAYSENSOR: Prints info to the MATLAB Command Window.
             fprintf('--- Sensor Report ---\n');
             fprintf('ID: %d | Status: %d | Current Value: %.2f\n', ...
                 obj.sensorID, obj.sensorStatus, obj.sensorValue);
