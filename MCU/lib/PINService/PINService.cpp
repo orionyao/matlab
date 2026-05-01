@@ -31,7 +31,7 @@ void PINService::SavePIN(String hash) {
     PINHash = hash;
     for(int i = 0; i < hash.length(); i++){
         EEPROM.write(i, hash[i]);
-        Serial.print(hash[i]);          // Print the hash to the serial monitor for debugging
+        //Serial.print(hash[i]);          // Print the hash to the serial monitor for debugging
     }
     EEPROM.write(hash.length(), '\0'); // Null-terminate the string in EEPROM
 }
