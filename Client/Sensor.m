@@ -1,58 +1,119 @@
 classdef Sensor < handle
-    % SENSOR: Represents a hardware sensor within the alarm system.
-    % Optimized to match UML and support hardware bypass during demos.
+    % SENSOR: Represents hardware intrusion sensors, actuators,
+    % CCTV and facial recognition operation status.
 
-    properties (Access = private)
-        sensorID            % int: Unique identifier for the sensor
-        sensorValue         % float: Current numerical value/reading
-        sensorStatus        % bool: True if sensor is active/functioning
+    properties
+        id              % Unique Sensor ID
+        name            % Human readable name
+        type            % "Sensor", "Actuator", "CCTV", "FaceRecognition"
+        isActuated      % Logical state indicating if triggered
+        isOperating     % Logical state indicating if component is running
+        lastTimestamp   % Last updated timestamp
     end
 
     methods
-        %% Constructor
-        function obj = Sensor(id)
-            % SENSOR: Construct an instance of the class.
-            % Includes a defensive check if no ID is provided.
-            if nargin > 0
-                obj.sensorID = id;
+        function obj = Sensor(id, name, type)
+            % Constructor supports both old and new usage:
+            % Old usage: Sensor(1)
+            % New usage: Sensor(1, "Door Sensor", "Sensor")
+
+            obj.id = id;
+
+            if nargin < 2
+                obj.name = "Sensor " + string(id);
             else
-                obj.sensorID = 0; 
-                fprintf('Warning: No ID provided for Sensor. Defaulting to 0.\n');
+                obj.name = string(name);
             end
-            
-            obj.sensorValue = 0.0;
-            obj.sensorStatus = true;
-            fprintf('Sensor ID %d initialized.\n', obj.sensorID);
+
+            if nargin < 3
+                obj.type = "Sensor";
+            else
+                obj.type = string(type);
+            end
+
+            obj.isActuated = false;
+            obj.isOperating = true;
+            obj.lastTimestamp = datetime('now');
         end
 
-        %% Public Methods
-        function data = readData(obj)
-            % READDATA: Fetches sensor reading.
-            % Ryan's Instruction: Bypass reading from hardware if no Arduino.
-            
-            % --- HARDWARE BYPASS START ---
-            % Simulate real sensor value fluctuations for the UI
-            obj.sensorValue = 20 + rand() * 5; 
-            data = sprintf('Sensor %d Reading: %.2f', obj.sensorID, obj.sensorValue);
-            return; 
-            % --- HARDWARE BYPASS END ---
+        function readData(obj)
+            % Simulation of detection / operation logic.
+            %
+            % For real hardware later:
+            % replace this function with Arduino / serial / TCP readings.
+
+            obj.lastTimestamp = datetime('now');
+
+            if obj.type == "Sensor"
+                % 10% trip probability for intrusion sensors
+                obj.isActuated = (rand() > 0.9);
+                obj.isOperating = true;
+
+            elseif obj.type == "Actuator"
+                % Actuator is normally operating.
+                % Example: siren, alarm light, door lock
+                obj.isActuated = false;
+                obj.isOperating = true;
+
+            elseif obj.type == "CCTV"
+                % Simulate CCTV operation.
+                % Usually true, small chance of failure.
+                obj.isActuated = false;
+                obj.isOperating = (rand() > 0.05);
+
+            elseif obj.type == "FaceRecognition"
+                % Simulate facial recognition service operation.
+                % Usually true, small chance of failure.
+                obj.isActuated = false;
+                obj.isOperating = (rand() > 0.05);
+
+            else
+                obj.isActuated = false;
+                obj.isOperating = false;
+            end
         end
 
-        function value = getValue(obj)
-            % GETVALUE: Returns the most recent reading.
-            value = obj.sensorValue;
-        end
+        function [msg, tripped] = getDetailedStatus(obj)
+            % Requirement:
+            % Generate precise timestamp and component state.
 
-        function status = checkStatus(obj)
-            % CHECKSTATUS: Returns operational status.
-            status = obj.sensorStatus;
-        end
+            ts = string(datetime(obj.lastTimestamp, 'Format', 'HH:mm:ss'));
+            tripped = obj.isActuated;
 
-        function displaySensor(obj)
-            % DISPLAYSENSOR: Prints info to the MATLAB Command Window.
-            fprintf('--- Sensor Report ---\n');
-            fprintf('ID: %d | Status: %d | Current Value: %.2f\n', ...
-                obj.sensorID, obj.sensorStatus, obj.sensorValue);
+            if obj.type == "Sensor"
+                if obj.isActuated
+                    statusStr = "ACTUATED / VIOLATION";
+                else
+                    statusStr = "NORMAL / SECURE";
+                end
+
+            elseif obj.type == "Actuator"
+                if obj.isOperating
+                    statusStr = "ACTUATOR READY";
+                else
+                    statusStr = "ACTUATOR OFFLINE";
+                end
+
+            elseif obj.type == "CCTV"
+                if obj.isOperating
+                    statusStr = "CCTV IN OPERATION";
+                else
+                    statusStr = "CCTV NOT IN OPERATION";
+                end
+
+            elseif obj.type == "FaceRecognition"
+                if obj.isOperating
+                    statusStr = "FACIAL RECOGNITION IN OPERATION";
+                else
+                    statusStr = "FACIAL RECOGNITION NOT IN OPERATION";
+                end
+
+            else
+                statusStr = "UNKNOWN COMPONENT";
+            end
+
+            msg = sprintf("[%s] ID %d | %s | %s | %s", ...
+                ts, obj.id, obj.name, obj.type, statusStr);
         end
     end
 end
