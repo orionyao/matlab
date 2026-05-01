@@ -196,7 +196,7 @@ Higher values reject more unknown people but may reject residents more often.
 Communication settings are in the marked area of `FaceAccessControl.m`:
 
 ```matlab
-%% ================= COMMUNICATION AREA START =================
+
 cfg.commEnabled = true;
 cfg.commMode = "bridge";
 cfg.bridgePort = 5002;
@@ -204,7 +204,7 @@ cfg.bridgeStreamID = "FAC";
 cfg.commPort = "COM3";
 cfg.commBaudRate = 115200;
 cfg.commDefaultReply = "0";
-%% ================== COMMUNICATION AREA END ==================
+
 ```
 
 Two modes are supported.
