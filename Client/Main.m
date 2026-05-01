@@ -7,6 +7,7 @@ classdef Main < handle
         sensors             % Array of Sensor objects
         systemState         % "ARMED", "DISARMED", "LOCKED"
         inactivityTimer     % 30s timeout timer
+        clientPort          % Port for CLIENT
     end
 
     methods
@@ -25,6 +26,8 @@ classdef Main < handle
                 'TimerFcn', @(~,~)obj.handleInactivityTimeout());
             
             fprintf('Main Client successfully initialized.\n');
+            obj.clientPort = SerialReceiver(5001, "CLI");
+            pause(0.01);
             obj.requestPIN();
         end
 
@@ -45,7 +48,7 @@ classdef Main < handle
             obj.systemState = "LOCKED";
             obj.ui.setStatus("System Locked - Enter PIN");
 
-            pin = PIN();
+            pin = PIN(obj.clientPort);
             result = pin.show();
 
             if result

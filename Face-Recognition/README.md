@@ -107,26 +107,24 @@ FaceAccessControl
 Menu options:
 
 ```text
-1. Enroll person and capture training images
-2. Train or update recognition model
-3. Start camera access recognition
-4. Enroll + train + start recognition
+1. Enroll person and automatically train model
+2. Start camera access recognition
 ```
 
 Direct commands are also supported:
 
 ```matlab
 FaceAccessControl("enroll", "ZHAO")
-FaceAccessControl("train")
 FaceAccessControl("recognize")
-FaceAccessControl("auto", "ZHAO")
 ```
 
 ## Enrollment
 
 Choose option `1`.
 
-The program opens a live camera window and saves:
+The program opens a live camera window, captures training images, and then automatically trains the recognition model.
+
+Enrollment saves:
 
 ```text
 photos/<label>/
@@ -147,11 +145,9 @@ p001,ZHAO
 p002,JACK
 ```
 
-## Training
+## Automatic Training
 
-Choose option `2`.
-
-Training runs in the background without showing the MATLAB training-progress window. The trained model is saved to:
+Training starts automatically after option `1` finishes enrollment. It runs in the background without showing the MATLAB training-progress window. The trained model is saved to:
 
 ```text
 models/faceAccessNet.mat
@@ -164,7 +160,7 @@ Training behavior:
 
 ## Recognition
 
-Choose option `3`.
+Choose option `2`.
 
 The live camera window shows only:
 
@@ -195,12 +191,12 @@ Higher values reject more unknown people but may reject residents more often.
 Communication settings are in the marked area of `FaceAccessControl.m`:
 
 ```matlab
-
+%% ================= COMMUNICATION AREA START =================
 cfg.commEnabled = true;
 cfg.bridgePort = 5002;
 cfg.bridgeStreamID = "FAC";
 cfg.commDefaultReply = "0";
-
+%% ================== COMMUNICATION AREA END ==================
 ```
 
 This project uses bridge communication only. MATLAB does not open the Arduino COM port directly.
@@ -265,7 +261,7 @@ Then start recognition:
 FaceAccessControl
 ```
 
-Choose option `3`.
+Choose option `2`.
 
 The bridge should then show:
 
@@ -356,7 +352,7 @@ Fix: run:
 FaceAccessControl
 ```
 
-and choose option `3`.
+and choose option `2`.
 
 ### Bridge stops at `Attempting connection to client...`
 

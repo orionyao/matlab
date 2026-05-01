@@ -1,13 +1,11 @@
 
 function FaceAccessControl(action, personName)
 % FaceAccessControl  Camera based face-recognition access control program.
-%
+
 % Usage:
 %   FaceAccessControl                 % show menu
-%   FaceAccessControl enroll "Alice"  % capture training images
-%   FaceAccessControl train           % train CNN model
+%   FaceAccessControl enroll "Alice"  % capture training images, then train
 %   FaceAccessControl recognize       % start access-control recognition
-%   FaceAccessControl auto "Alice"    % enroll, train, then recognize
 
 cfg = accessConfig();
 ensureProjectFolders(cfg);
@@ -27,23 +25,13 @@ switch action
             personName = input('Enter person name to enroll: ', 's');
         end
         enrollPerson(cfg, string(personName));
-
-    case "train"
         trainAccessModel(cfg);
 
     case "recognize"
         runAccessRecognition(cfg);
 
-    case "auto"
-        if strlength(string(personName)) == 0
-            personName = input('Enter person name to enroll: ', 's');
-        end
-        enrollPerson(cfg, string(personName));
-        trainAccessModel(cfg);
-        runAccessRecognition(cfg);
-
     otherwise
-        error('Unknown action: %s. Use enroll, train, recognize, or auto.', action);
+        error('Unknown action: %s. Use enroll or recognize.', action);
 end
 end
 
@@ -62,8 +50,8 @@ cfg.imageExtensions = {'.jpg', '.jpeg', '.png', '.bmp'};
 cfg.captureCount = 80;
 cfg.captureEveryNFrames = 3;
 cfg.capturePause = 0.15;
-cfg.confidenceThreshold = 0.95;    % Higher more strangers are rejected.
-cfg.marginThreshold = 0.25;        % Higher ambiguous matches are rejected.
+cfg.confidenceThreshold = 0.98;   % Higher more strangers are rejected.
+cfg.marginThreshold = 0.25;   % Higher ambiguous matches are rejected.
 cfg.singlePersonThreshold = 0.90;  % Higher stricter one-person access.
 cfg.featureLayer = 'fc7';
 cfg.minImagesPerPerson = 1;
@@ -75,8 +63,9 @@ cfg.showTrainingProgress = false;
 %% 
 % facial-recognition side protocol
 % Receives: "FAC:POLL" or "POLL"
-% 
-% 
+
+
+
 % This matches the MCU/client-test message format without changing MCU code.
 cfg.commEnabled = true;
 cfg.bridgePort = 5002;
@@ -87,21 +76,15 @@ end
 
 function action = chooseAction()
 fprintf('\n=== Face Access Control ===\n');
-fprintf('1. Enroll person and capture training images\n');
-fprintf('2. Train or update recognition model\n');
-fprintf('3. Start camera access recognition\n');
-fprintf('4. Enroll + train + start recognition\n');
+fprintf('1. Enroll person and automatically train model\n');
+fprintf('2. Start camera access recognition\n');
 choice = input('Choose action number: ', 's');
 
 switch strtrim(choice)
     case '1'
         action = "enroll";
     case '2'
-        action = "train";
-    case '3'
         action = "recognize";
-    case '4'
-        action = "auto";
     otherwise
         error('Invalid choice.');
 end
@@ -298,7 +281,7 @@ end
 
 function runAccessRecognition(cfg)
 if ~exist(cfg.modelFile, 'file')
-    error('Model file was not found. Run FaceAccessControl train first.');
+    error('Model file was not found. Run FaceAccessControl enroll first so the model can be trained.');
 end
 
 model = load(cfg.modelFile);
