@@ -56,7 +56,6 @@ Useful checks in MATLAB:
 ```matlab
 ver
 webcamlist
-serialportlist("available")
 alexnet
 ```
 
@@ -198,24 +197,17 @@ Communication settings are in the marked area of `FaceAccessControl.m`:
 ```matlab
 
 cfg.commEnabled = true;
-cfg.commMode = "bridge";
 cfg.bridgePort = 5002;
 cfg.bridgeStreamID = "FAC";
-cfg.commPort = "COM3";
-cfg.commBaudRate = 115200;
 cfg.commDefaultReply = "0";
 
 ```
 
-Two modes are supported.
+This project uses bridge communication only. MATLAB does not open the Arduino COM port directly.
 
-### Bridge Mode
+### Bridge Mode Only
 
-Use this with `python_bridge.py` and the project MCU/client protocol:
-
-```matlab
-cfg.commMode = "bridge";
-```
+Use `python_bridge.py` and the project MCU/client protocol. The Python bridge owns the Arduino serial port, while MATLAB connects to the bridge through TCP port `5002`.
 
 Protocol:
 
@@ -234,24 +226,6 @@ bridge -> MCU:
 POLL:0
 POLL:1
 ```
-
-### Direct Serial Mode
-
-Use this only when MATLAB directly connects to Arduino/MCU without the Python bridge:
-
-```matlab
-cfg.commMode = "serial";
-cfg.commPort = "COM3";
-```
-
-In this mode MATLAB sends:
-
-```text
-POLL:0
-POLL:1
-```
-
-directly to the MCU.
 
 ## Starting the Python Bridge
 

@@ -79,11 +79,8 @@ cfg.showTrainingProgress = false;
 % 
 % This matches the MCU/client-test message format without changing MCU code.
 cfg.commEnabled = true;
-cfg.commMode = "bridge";  % "bridge" SerialReceiver; "serial"  COM port.
 cfg.bridgePort = 5002;
 cfg.bridgeStreamID = "FAC";
-cfg.commPort = "COM3";
-cfg.commBaudRate = 115200;
 cfg.commDefaultReply = "0";
 %% 
 end
@@ -578,7 +575,6 @@ end
 %%
 function comm = openMcuCommunication(cfg)
 comm.Enabled = false;
-comm.Mode = cfg.commMode;
 comm.Link = [];
 
 if ~cfg.commEnabled
@@ -587,17 +583,9 @@ if ~cfg.commEnabled
 end
 
 try
-    if cfg.commMode == "bridge"
-        comm.Link = SerialReceiver(cfg.bridgePort, cfg.bridgeStreamID);
-        fprintf('MCU bridge communication connected on localhost:%d as %s.\n', ...
-            cfg.bridgePort, cfg.bridgeStreamID);
-    else
-        comm.Link = serialport(cfg.commPort, cfg.commBaudRate);
-        configureTerminator(comm.Link, "LF");
-        flush(comm.Link);
-        fprintf('MCU serial communication connected on %s @ %d.\n', ...
-            cfg.commPort, cfg.commBaudRate);
-    end
+    comm.Link = SerialReceiver(cfg.bridgePort, cfg.bridgeStreamID);
+    fprintf('MCU bridge communication connected on localhost:%d as %s.\n', ...
+        cfg.bridgePort, cfg.bridgeStreamID);
     comm.Enabled = true;
 catch ME
     fprintf('MCU communication unavailable. Recognition will continue without MCU link.\n');
@@ -615,7 +603,7 @@ while communicationHasData(comm)
     fprintf('MCU -> MATLAB: %s\n', message);
 
     if message == "FAC:POLL" || message == "POLL" || endsWith(message, "FAC:POLL") || contains(message, "POLL")
-        response = formatMcuPollResponse(comm, replyToMcu);
+        response = formatMcuPollResponse(replyToMcu);
         writeCommunication(comm, response);
         lastMcuReply = replyToMcu;
         fprintf('MATLAB -> MCU: %s\n', response);
@@ -624,37 +612,21 @@ end
 
 end
 
-function response = formatMcuPollResponse(comm, replyToMcu)
-if comm.Mode == "bridge"
-    response = "MCU:POLL:" + replyToMcu;
-else
-    response = "POLL:" + replyToMcu;
-end
+function response = formatMcuPollResponse(replyToMcu)
+response = "MCU:POLL:" + replyToMcu;
 end
 
 function tf = communicationHasData(comm)
-if comm.Mode == "bridge"
-    tf = comm.Link.CheckForData();
-else
-    tf = comm.Link.NumBytesAvailable > 0;
-end
+tf = comm.Link.CheckForData();
 end
 
 function message = readCommunication(comm)
-if comm.Mode == "bridge"
-    message = comm.Link.Read();
-else
-    message = readline(comm.Link);
-end
+message = comm.Link.Read();
 message = string(message);
 end
 
 function writeCommunication(comm, message)
-if comm.Mode == "bridge"
-    comm.Link.Write(message);
-else
-    writeline(comm.Link, message);
-end
+comm.Link.Write(message);
 end
 %% 
 
