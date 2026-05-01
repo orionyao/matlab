@@ -401,6 +401,3 @@ git lfs pull
 
 if the `.mat` model file is not downloaded automatically.
 
-## Privacy Note
-
-The `photos/` and `croppedfaces/` folders contain face images. Do not publish or redistribute them unless all participants agree.
