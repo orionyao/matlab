@@ -8,8 +8,9 @@ Sensor motionSensor = Sensor(40, "MotionSensor");
 Buzzer alarm = Buzzer(7, "Alarm");
 Actuator solenoid = Actuator(22, "Solenoid");
 Actuator led = Actuator(35, "LED");
+MCUController controller = MCUController(30, 40, 7, 22, 35); // I put the LED on 22 temporarily (last parameter) so will need changing
 
-/*void test(){
+void test(){
     
 
     Serial.begin(9600);
@@ -39,9 +40,7 @@ Actuator led = Actuator(35, "LED");
         led.Deactivate();
     }
     delay(100);
-}*/
-
-MCUController controller = MCUController(30, 40, 7, 22, 35); // I put the LED on 22 temporarily (last parameter) so will need changing
+}
 
 void test2(){
     PINService pinService;
@@ -63,14 +62,12 @@ void test2(){
 }
 void setup(){
     Serial.begin(9600);
-    test2();
+    //test2();
 }
 
 void loop(){
-    //controller.Main();
-    //delay(100);
+    controller.Main();
+    delay(100);
 
     //test(); // Jacob use this pls <--
 }
-
-// Left this test for jacob ;)
