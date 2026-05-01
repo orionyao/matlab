@@ -47,10 +47,10 @@ void MCUController::Main(){
                 char pinAttempt[4] = { message.charAt(0), message.charAt(1), message.charAt(2), message.charAt(3) };
 
                 if ( MCUController::pinService.CheckPIN(pinAttempt) ){
-                    stream.Write("PIN:TRUE"); // Send a success message back to the client
+                    stream.Write("CLI:PIN:CHECK:true"); // Send a success message back to the client
                 }
                 else {
-                    stream.Write("PIN:FALSE"); // Send a failure message back to the client
+                    stream.Write("CLI:PIN:CHECK:false"); // Send a failure message back to the client
                 }
 
             }
@@ -70,7 +70,18 @@ void MCUController::Main(){
 
         else if ( message.startsWith("ARM")){
             Arm();
-        } // < end of the checks for different types of messages
+        } 
+        
+        
+        else if ( message.startsWith("SENSORPOLL") ){
+            String motionState = sensors[1].ReadState() ? "true" : "false";
+            String doorLockState = sensors[0].ReadState() ? "true" : "false";
+
+            String motionStatus = sensors[1].GetID() + "-" + motionState;
+            String doorLockStatus = sensors[0].GetID() + "-" + doorLockState;
+
+            stream.Write("CLI:SENSOR:" + motionStatus + "," + doorLockStatus);
+        }
     } // < end of the check if there was messages sent to the MCU
     
     // If the system is armed, then respond
@@ -110,7 +121,6 @@ void MCUController::Main(){
 }
 
 bool MCUController::PollSensors(){
-    return true; //TEMP 
     // Iterate through the sensors and if one of them is triggered then return true to indicate the alarm should be sounded
     for ( Sensor sensor : sensors ){
         if ( sensor.ReadState() ){
