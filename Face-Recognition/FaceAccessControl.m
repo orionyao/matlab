@@ -79,7 +79,7 @@ cfg.eventDecisionTolerance = 0.5;
 
 
 
-% This matches the MCU/client-test message format without changing MCU code.
+% MCU/client-test message.
 cfg.commEnabled = true;
 cfg.bridgePort = 5002;
 cfg.bridgeStreamID = "FAC";
