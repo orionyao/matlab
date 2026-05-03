@@ -74,9 +74,9 @@ cfg.eventMonitorSeconds = 5;
 cfg.eventVideoFrameRate = 10;
 cfg.eventDecisionTolerance = 0.5;
 
-% =========================
+% 
 % Bridge communication
-% =========================
+
 % The bridge strips the leading FAC: prefix before MATLAB receives messages.
 % Supported triggers: POLL and VIDEOREC.
 cfg.commEnabled = true;
