@@ -1,36 +1,46 @@
 classdef UIControl < handle
-    % UICONTROL: Graphical UI for Burglar Alarm System client.
+    % UICONTROL: Graphical UI for the Burglar Alarm System client.
     %
-    % This GUI displays:
-    % - system status
-    % - alarm messages
-    % - sensor / actuator list
-    % - CCTV / facial recognition operation status
-    % - notifications
-    % - event logs
-    % - accessibility font size / contrast state
+    % This class provides a visible MATLAB GUI window for client-side
+    % checklist features.
+    %
+    % It displays:
+    %   - System status
+    %   - Alarm messages and instructions
+    %   - Sensor / actuator status list
+    %   - CCTV and facial recognition operation status
+    %   - Notifications
+    %   - Event logs
+    %   - Accessibility settings
+    %
+    % Important:
+    % "Locked" and "Access Denied" are not treated as alarm states.
+    % Only true intrusion / alarm / violation messages trigger red alarm UI.
 
     properties
-        statusMessage
+        statusMessage       % Current status message
 
-        fontSize
-        fontSizeMode
-        fontColor
-        backgroundColor
-        highContrastEnabled
+        fontSize            % Current font size
+        fontSizeMode        % "small", "medium", or "large"
+        fontColor           % Text color description
+        backgroundColor     % Background color description
+        highContrastEnabled % High contrast flag
 
-        UIFigure
-        TitleLabel
-        StatusLabel
-        InstructionLabel
-        SensorTextArea
-        OperationLabel
-        NotificationTextArea
-        EventLogTextArea
+        UIFigure            % Main GUI figure
+        TitleLabel          % Main title label
+        StatusLabel         % System status label
+        InstructionLabel    % Instruction label
+        SensorTextArea      % Sensor / actuator status area
+        OperationLabel      % CCTV / facial recognition status label
+        NotificationTextArea% Notification area
+        EventLogTextArea    % Event log area
     end
 
     methods
         function obj = UIControl()
+            % Constructor.
+            % Initializes default accessibility settings and creates the GUI.
+
             obj.statusMessage = "Initialized";
 
             obj.fontSize = 18;
@@ -45,6 +55,8 @@ classdef UIControl < handle
         end
 
         function createGUI(obj)
+            % Creates the graphical MATLAB UI window.
+
             obj.UIFigure = uifigure('Name', 'Burglar Alarm Client UI');
             obj.UIFigure.Position = [200 100 760 560];
             obj.UIFigure.Color = [0 0 0];
@@ -61,7 +73,7 @@ classdef UIControl < handle
             obj.StatusLabel.Text = 'Status: Initialized';
             obj.StatusLabel.FontSize = 18;
             obj.StatusLabel.FontWeight = 'bold';
-            obj.StatusLabel.FontColor = [0 1 0];
+            obj.StatusLabel.FontColor = [0 0.8 0];
 
             obj.InstructionLabel = uilabel(obj.UIFigure);
             obj.InstructionLabel.Position = [20 440 720 24];
@@ -119,22 +131,33 @@ classdef UIControl < handle
         end
 
         function setStatus(obj, msg)
+            % Updates the system status display.
+            %
+            % This method decides whether the message should be displayed
+            % as a normal status or as an alarm.
+            %
+            % Important:
+            % Locked / PIN required / access denied are not automatically
+            % treated as alarm states.
+
             obj.statusMessage = string(msg);
 
             lowerMsg = lower(string(msg));
 
-            isAlarmMessage = contains(lowerMsg, "locked") || ...
-                             contains(lowerMsg, "denied") || ...
-                             contains(lowerMsg, "intrusion") || ...
+            isAlarmMessage = contains(lowerMsg, "intrusion") || ...
                              contains(lowerMsg, "alarm active") || ...
-                             contains(lowerMsg, "detected");
+                             contains(lowerMsg, "violation") || ...
+                             contains(lowerMsg, "sensor tripped");
 
-            isSafeMessage = contains(lowerMsg, "guest access enabled") || ...
-                            contains(lowerMsg, "alarm disabled") || ...
-                            contains(lowerMsg, "system disarmed") || ...
-                            contains(lowerMsg, "unlocked without pin");
+            isSafeOrAccessMessage = contains(lowerMsg, "locked") || ...
+                                    contains(lowerMsg, "access denied") || ...
+                                    contains(lowerMsg, "incorrect pin") || ...
+                                    contains(lowerMsg, "guest access enabled") || ...
+                                    contains(lowerMsg, "alarm disabled") || ...
+                                    contains(lowerMsg, "system disarmed") || ...
+                                    contains(lowerMsg, "unlocked without pin");
 
-            if isAlarmMessage && ~isSafeMessage
+            if isAlarmMessage && ~isSafeOrAccessMessage
                 obj.setAlarmStatus(msg);
             else
                 obj.showNormalStatus(msg);
@@ -142,10 +165,13 @@ classdef UIControl < handle
         end
 
         function showNormalStatus(obj, msg)
+            % Displays a normal non-alarm status.
+
             obj.statusMessage = string(msg);
 
             if isvalid(obj.UIFigure)
                 obj.UIFigure.Color = [0 0 0];
+
                 obj.TitleLabel.Text = 'Burglar Alarm Client - System Monitor';
                 obj.TitleLabel.FontColor = [1 1 1];
 
@@ -169,6 +195,12 @@ classdef UIControl < handle
         end
 
         function setAlarmStatus(obj, msg)
+            % Displays the alarm state in red with instructions.
+            %
+            % This supports the requirement:
+            % Display should change to red with an alert message and
+            % instructions for how to disable the alarm.
+
             obj.statusMessage = string(msg);
 
             if isvalid(obj.UIFigure)
@@ -196,6 +228,8 @@ classdef UIControl < handle
         end
 
         function displaySensorList(obj, sensorStatusList)
+            % Displays the sensor and actuator status list.
+
             if isempty(sensorStatusList)
                 displayLines = "No sensor data available.";
             else
@@ -217,6 +251,8 @@ classdef UIControl < handle
         end
 
         function displayOperationStatus(obj, cctvStatus, faceStatus)
+            % Displays CCTV and facial recognition operation status.
+
             if cctvStatus
                 cctvText = "CCTV: IN OPERATION";
             else
@@ -250,6 +286,8 @@ classdef UIControl < handle
         end
 
         function showNotification(obj, msg)
+            % Displays a notification in the GUI and command window.
+
             msg = string(msg);
 
             if isvalid(obj.UIFigure)
@@ -271,6 +309,8 @@ classdef UIControl < handle
         end
 
         function displayNotifications(obj, notificationLog)
+            % Displays all notifications.
+
             if isempty(notificationLog)
                 displayLines = "No notifications.";
             else
@@ -292,6 +332,8 @@ classdef UIControl < handle
         end
 
         function displayEventLog(obj, eventLog)
+            % Displays the event log.
+
             if isempty(eventLog)
                 displayLines = "No event logs.";
             else
@@ -313,18 +355,24 @@ classdef UIControl < handle
         end
 
         function setFontSizeMode(obj, mode)
+            % Sets font size mode:
+            % small = 14, medium = 18, large = 24.
+
             mode = lower(string(mode));
 
             switch mode
                 case "small"
                     obj.fontSize = 14;
                     obj.fontSizeMode = "small";
+
                 case "medium"
                     obj.fontSize = 18;
                     obj.fontSizeMode = "medium";
+
                 case "large"
                     obj.fontSize = 24;
                     obj.fontSizeMode = "large";
+
                 otherwise
                     obj.fontSize = 18;
                     obj.fontSizeMode = "medium";
@@ -337,6 +385,8 @@ classdef UIControl < handle
         end
 
         function setExactFontSize(obj, sizeValue)
+            % Sets exact font size while limiting it between 14 and 24.
+
             sizeValue = round(sizeValue);
 
             if sizeValue < 14
@@ -361,6 +411,8 @@ classdef UIControl < handle
         end
 
         function applyFontSizeToGUI(obj)
+            % Applies the selected font size to GUI components.
+
             if isvalid(obj.UIFigure)
                 obj.StatusLabel.FontSize = obj.fontSize;
                 obj.InstructionLabel.FontSize = max(obj.fontSize - 4, 12);
@@ -368,11 +420,15 @@ classdef UIControl < handle
                 obj.OperationLabel.FontSize = max(obj.fontSize - 3, 12);
                 obj.NotificationTextArea.FontSize = max(obj.fontSize - 5, 11);
                 obj.EventLogTextArea.FontSize = max(obj.fontSize - 6, 10);
+
                 drawnow;
             end
         end
 
         function setHighContrastTheme(obj)
+            % Applies high contrast theme:
+            % white text on black background.
+
             obj.fontColor = "White";
             obj.backgroundColor = "Black";
             obj.highContrastEnabled = true;
@@ -381,6 +437,7 @@ classdef UIControl < handle
                 obj.UIFigure.Color = [0 0 0];
                 obj.TitleLabel.FontColor = [1 1 1];
                 obj.InstructionLabel.FontColor = [1 1 1];
+
                 drawnow;
             end
 
@@ -388,6 +445,9 @@ classdef UIControl < handle
         end
 
         function setLightTheme(obj)
+            % Applies light high contrast theme:
+            % black text on white background.
+
             obj.fontColor = "Black";
             obj.backgroundColor = "White";
             obj.highContrastEnabled = true;
@@ -396,6 +456,7 @@ classdef UIControl < handle
                 obj.UIFigure.Color = [1 1 1];
                 obj.TitleLabel.FontColor = [0 0 0];
                 obj.InstructionLabel.FontColor = [0 0 0];
+
                 drawnow;
             end
 
@@ -403,6 +464,8 @@ classdef UIControl < handle
         end
 
         function showConsentStatus(obj, dataDownloadEnabled, eventRecordingConsent, biometricDataConsent)
+            % Displays consent status.
+
             consentLines = [
                 "Data download enabled: " + string(dataDownloadEnabled)
                 "Event recording storage consent: " + string(eventRecordingConsent)

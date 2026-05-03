@@ -1,4 +1,18 @@
 classdef PIN < handle
+    % PIN: PIN entry popup for the burglar alarm client.
+    %
+    % This class supports both:
+    % 1. Bridge communication mode:
+    %    Sends PIN check messages through SerialReceiver.
+    %
+    % 2. Simulation mode:
+    %    If no bridge/clientPort is available, it checks the PIN locally.
+    %
+    % Bridge message format follows the test.m example:
+    %   MCU:PIN:CHECK:<pin>
+    %
+    % The returned bridge response is expected to contain true/false.
+
     properties
         enteredPIN string = ""
         maxAttempts = 5
@@ -7,13 +21,19 @@ classdef PIN < handle
         lockoutEndTime datetime
         isAuthenticated = false
 
-        clientPort
+        clientPort = []
+        defaultPIN string = "1234"
+
         fig
         displayField
     end
 
     methods
         function obj = PIN(clientPort)
+            % Constructor.
+            % If clientPort is provided, bridge mode will be attempted.
+            % If not, simulation mode will be used.
+
             if nargin > 0
                 obj.clientPort = clientPort;
             else
@@ -23,7 +43,6 @@ classdef PIN < handle
 
         %% SHOW PIN POPUP
         function result = show(obj)
-
             obj.enteredPIN = "";
             obj.isAuthenticated = false;
 
@@ -59,19 +78,18 @@ classdef PIN < handle
                 end
             end
 
-            % FORGOT PIN BUTTON
+            % Forgot PIN button
             uibutton(obj.fig, ...
                 'Text', 'Forgot PIN', ...
                 'Position', [30 30 200 40], ...
                 'ButtonPushedFcn', @(~,~)obj.forgotPIN());
 
-            uiwait(obj.fig); % block until done
+            uiwait(obj.fig);
             result = obj.isAuthenticated;
         end
 
         %% BUTTON HANDLER
         function handleButton(obj, val)
-
             if obj.checkLockout()
                 obj.displayField.Value = "LOCKED";
                 return;
@@ -91,7 +109,7 @@ classdef PIN < handle
         %% INPUT
         function inputDigit(obj, digit)
             obj.enteredPIN = obj.enteredPIN + digit;
-            obj.displayField.Value = repmat('*',1,strlength(obj.enteredPIN));
+            obj.displayField.Value = repmat('*', 1, strlength(obj.enteredPIN));
         end
 
         %% CLEAR
@@ -100,7 +118,7 @@ classdef PIN < handle
             obj.displayField.Value = "";
         end
 
-        %% VALIDATE (MCU)
+        %% VALIDATE PIN
         function validatePIN(obj, input)
             if obj.checkLockout()
                 obj.displayField.Value = "LOCKED";
@@ -114,8 +132,11 @@ classdef PIN < handle
                 obj.isAuthenticated = true;
                 obj.attemptCount = 0;
 
-                uiresume(obj.fig);
-                delete(obj.fig);
+                if isvalid(obj.fig)
+                    uiresume(obj.fig);
+                    delete(obj.fig);
+                end
+
             else
                 obj.attemptCount = obj.attemptCount + 1;
                 obj.displayField.Value = "ERROR";
@@ -129,7 +150,6 @@ classdef PIN < handle
 
         %% FORGOT PIN BUTTON
         function forgotPIN(obj)
-
             prompt = {'Enter new PIN:'};
             title = 'Reset PIN';
             dims = [1 35];
@@ -139,50 +159,146 @@ classdef PIN < handle
                 return;
             end
 
-            newPIN = answer{1};
+            newPIN = string(answer{1});
 
             obj.sendUpdateToMCU(newPIN);
             obj.displayField.Value = "PIN RESET";
         end
 
-        %% MCU SEND
+        %% SEND PIN CHECK
         function sendPINToMCU(obj, pin)
-            msg = "MCU:PIN:CHECK:" + pin;
-            obj.clientPort.Write(msg);
+            % Sends PIN check request to the MCU through the bridge.
+            % If bridge is unavailable, simulation mode is used.
+
+            pin = string(pin);
+
+            if obj.hasValidClientPort()
+                msg = "MCU:PIN:CHECK:" + pin;
+
+                try
+                    obj.clientPort.Write(msg);
+                    fprintf("Written: %s\n", msg);
+                catch ME
+                    fprintf("Bridge write failed. Using simulation mode. Reason: %s\n", ME.message);
+                end
+            else
+                fprintf("SIMULATION MODE: No valid clientPort. Checking PIN locally.\n");
+            end
         end
 
+        %% SEND PIN UPDATE
         function sendUpdateToMCU(obj, pin)
-            msg = "MCU:PIN:UPDATE:" + pin;
-            obj.clientPort.Write(msg);
+            % Sends PIN update request to the MCU.
+            % If bridge is unavailable, update the local simulation PIN.
+
+            pin = string(pin);
+
+            if obj.hasValidClientPort()
+                msg = "MCU:PIN:UPDATE:" + pin;
+
+                try
+                    obj.clientPort.Write(msg);
+                    fprintf("Written: %s\n", msg);
+                catch ME
+                    fprintf("Bridge PIN update failed. Reason: %s\n", ME.message);
+                end
+            else
+                obj.defaultPIN = pin;
+                fprintf("SIMULATION MODE: Default PIN updated locally to %s\n", pin);
+            end
         end
 
-        %% MCU RECEIVE
+        %% RECEIVE VALIDATION RESULT
         function result = receiveValidationResult(obj)
+            % Receives true/false PIN validation result.
+            %
+            % Supports bridge response formats such as:
+            %   MCU:PIN:true
+            %   CLI:PIN:CHECK:true
+            %   PIN:true
+            %   true
+            %
+            % If no bridge is available, it checks the entered PIN locally.
+
             result = false;
-            timeout = 5; 
-            startTime = tic;
 
-            while toc(startTime) < timeout
-                if obj.clientPort.CheckForData()
-                    response = obj.clientPort.Read();
+            if obj.hasValidClientPort()
+                timeoutSeconds = 5;
+                startTime = tic;
 
-                    if startsWith(response, "CLI:PIN:CHECK:")
-                        parts = split(response, ":");
+                while toc(startTime) < timeoutSeconds
+                    try
+                        if obj.clientPort.CheckForData()
+                            response = string(obj.clientPort.Read());
+                            response = strip(response);
 
-                        if numel(parts) >= 4
-                            validationResult = upper(parts(4));
+                            fprintf("Received: %s\n", response);
 
-                            if validationResult == "TRUE"
-                                result = true;
-                            else
-                                result = false;
-                            end
-
+                            result = obj.parseBooleanResponse(response);
                             return;
                         end
+                    catch ME
+                        fprintf("Bridge read failed. Reason: %s\n", ME.message);
+                        result = false;
+                        return;
                     end
+
+                    pause(0.01);
                 end
-                pause(0.01);
+
+                fprintf("PIN validation timed out waiting for bridge response.\n");
+                result = false;
+
+            else
+                % Simulation fallback:
+                % Accept 1234 by default, or the value set through Forgot PIN.
+                result = string(obj.enteredPIN) == obj.defaultPIN;
+
+                fprintf("SIMULATION MODE: PIN entered = %s, result = %s\n", ...
+                    string(obj.enteredPIN), string(result));
+            end
+        end
+
+        %% PARSE BRIDGE TRUE/FALSE RESPONSE
+        function result = parseBooleanResponse(~, response)
+            % Extracts true/false from the bridge response.
+
+            response = lower(strip(string(response)));
+
+            % Direct response: "true" or "false"
+            if response == "true"
+                result = true;
+                return;
+            elseif response == "false"
+                result = false;
+                return;
+            end
+
+            % Colon-separated response.
+            parts = split(response, ":");
+            lastPart = strip(parts(end));
+
+            if lastPart == "true"
+                result = true;
+            else
+                result = false;
+            end
+        end
+
+        %% CHECK VALID CLIENT PORT
+        function valid = hasValidClientPort(obj)
+            % Checks whether clientPort is a usable SerialReceiver object.
+
+            valid = false;
+
+            try
+                valid = ~isempty(obj.clientPort) && ...
+                        isobject(obj.clientPort) && ...
+                        ismethod(obj.clientPort, "Write") && ...
+                        ismethod(obj.clientPort, "Read") && ...
+                        ismethod(obj.clientPort, "CheckForData");
+            catch
+                valid = false;
             end
         end
 

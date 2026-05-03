@@ -1,21 +1,44 @@
 classdef Sensor < handle
-    % SENSOR: Represents hardware intrusion sensors, actuators,
-    % CCTV and facial recognition operation status.
+    % SENSOR: Represents simulated hardware components for the client.
+    %
+    % This class supports different device types:
+    %   - Sensor: intrusion sensors such as door, window, and motion sensors.
+    %   - Actuator: output devices such as siren or door lock.
+    %   - CCTV: camera operation status.
+    %   - FaceRecognition: facial recognition operation status.
+    %
+    % Each component has:
+    %   - ID
+    %   - Name
+    %   - Type
+    %   - Actuation state
+    %   - Operation state
+    %   - Timestamp
+    %
+    % This supports the requirement:
+    % The display shall show information about each sensor and actuator,
+    % including whether actuated or not, and a record of the timestamp.
 
     properties
-        id              % Unique Sensor ID
-        name            % Human readable name
-        type            % "Sensor", "Actuator", "CCTV", "FaceRecognition"
-        isActuated      % Logical state indicating if triggered
-        isOperating     % Logical state indicating if component is running
-        lastTimestamp   % Last updated timestamp
+        id              % Unique component ID
+        name            % Human-readable component name
+        type            % "Sensor", "Actuator", "CCTV", or "FaceRecognition"
+        isActuated      % True if a sensor is triggered
+        isOperating     % True if the device is operating
+        lastTimestamp   % Last update timestamp
     end
 
     methods
         function obj = Sensor(id, name, type)
-            % Constructor supports both old and new usage:
-            % Old usage: Sensor(1)
-            % New usage: Sensor(1, "Door Sensor", "Sensor")
+            % Constructor.
+            %
+            % Supports both:
+            %   Sensor(1)
+            %   Sensor(1, "Door Sensor", "Sensor")
+
+            if nargin < 1
+                id = 1;
+            end
 
             obj.id = id;
 
@@ -37,45 +60,63 @@ classdef Sensor < handle
         end
 
         function readData(obj)
-            % Simulation of detection / operation logic.
+            % Simulates reading data from hardware.
             %
-            % For real hardware later:
-            % replace this function with Arduino / serial / TCP readings.
+            % In the final hardware version, this method can be replaced
+            % or extended with real Arduino / bridge communication.
+            %
+            % For normal intrusion sensors:
+            %   Randomly simulates a small chance of actuation.
+            %
+            % For actuator:
+            %   Shows the actuator is ready.
+            %
+            % For CCTV and facial recognition:
+            %   Shows whether the service/device is operating.
 
             obj.lastTimestamp = datetime('now');
 
             if obj.type == "Sensor"
-                % 10% trip probability for intrusion sensors
+                % Simulate a 10 percent chance of sensor actuation.
                 obj.isActuated = (rand() > 0.9);
                 obj.isOperating = true;
 
             elseif obj.type == "Actuator"
-                % Actuator is normally operating.
-                % Example: siren, alarm light, door lock
+                % Simulate actuator ready state.
                 obj.isActuated = false;
                 obj.isOperating = true;
 
             elseif obj.type == "CCTV"
                 % Simulate CCTV operation.
-                % Usually true, small chance of failure.
+                % Usually operational, with a small chance of being unavailable.
                 obj.isActuated = false;
                 obj.isOperating = (rand() > 0.05);
 
             elseif obj.type == "FaceRecognition"
-                % Simulate facial recognition service operation.
-                % Usually true, small chance of failure.
+                % Simulate facial recognition operation.
+                % Usually operational, with a small chance of being unavailable.
                 obj.isActuated = false;
                 obj.isOperating = (rand() > 0.05);
 
             else
+                % Unknown component type.
                 obj.isActuated = false;
                 obj.isOperating = false;
             end
         end
 
         function [msg, tripped] = getDetailedStatus(obj)
-            % Requirement:
-            % Generate precise timestamp and component state.
+            % Returns a formatted status message and trip state.
+            %
+            % Output includes:
+            %   - Timestamp
+            %   - ID
+            %   - Name
+            %   - Type
+            %   - Current status
+            %
+            % Example:
+            % [18:09:55] ID 1 | Door Sensor | Sensor | NORMAL / SECURE
 
             ts = string(datetime(obj.lastTimestamp, 'Format', 'HH:mm:ss'));
             tripped = obj.isActuated;
