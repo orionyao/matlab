@@ -309,9 +309,9 @@ previewFrame = snapshot(cam);
 display = createVideoDisplay(previewFrame, 'Face access recognition - close to stop');
 displayCleanup = onCleanup(@() closeVideoDisplay(display));
 
-%% ================= COMMUNICATION AREA START =================
+%% 
 comm = openMcuCommunication(cfg);
-%% ================== COMMUNICATION AREA END ==================
+%%
 
 lastLogTime = datetime('now') - seconds(10);
 event = createRecognitionEvent();
