@@ -15,16 +15,17 @@ This folder contains the MATLAB facial-recognition module for the ELE226 burglar
 - Communicate recognition results to the MCU:
   - resident / safe: `0`
   - stranger / alarm condition: `1`
+- Wait for a bridge trigger before running a 5-second event scan.
+- Save a 5-second event video when a stranger is continuously detected.
 
 ## Folder Structure
 
 ```text
 Face-Recognition/
   FaceAccessControl.m                  Main MATLAB program
-  SerialReceiver.m                     MATLAB TCP client used by the Python bridge
-  python_bridge.py                     Python bridge between MCU serial and MATLAB
   README.md                            This file
   access_log.csv                       Recognition/access log
+  event_videos/                        Runtime folder for recorded stranger events
 
   arduino_original_bridge_test/
     arduino_original_bridge_test.ino   Arduino test sketch for the original bridge
@@ -38,6 +39,13 @@ Face-Recognition/
 
   croppedfaces/
     p001/, p002/                       Cropped training face images
+```
+
+Shared communication files are kept at the repository root, not duplicated in this folder:
+
+```text
+../bridge.py
+../SerialReceiver.m
 ```
 
 ## MATLAB Requirements
@@ -162,7 +170,13 @@ Training behavior:
 
 Choose option `2`.
 
-The live camera window shows only:
+The live camera window first waits for a bridge trigger:
+
+```text
+Waiting for sensor trigger
+```
+
+When the MCU/client side sends `FAC:POLL` or `FAC:VIDEOREC`, the module starts a 5-second event scan. During the scan, the video window shows only:
 
 ```text
 ZHAO
@@ -203,7 +217,7 @@ This project uses bridge communication only. MATLAB does not open the Arduino CO
 
 ### Bridge Mode Only
 
-Use `python_bridge.py` and the project MCU/client protocol. The Python bridge owns the Arduino serial port, while MATLAB connects to the bridge through TCP port `5002`.
+Use the repository-root `bridge.py` and the project MCU/client protocol. The Python bridge owns the Arduino serial port, while MATLAB connects to the bridge through TCP port `5002`.
 
 Protocol:
 
@@ -214,9 +228,9 @@ FAC:POLL
 bridge -> MATLAB:
 POLL
 
-MATLAB -> bridge:
+MATLAB -> bridge after the 5-second scan:
 MCU:POLL:0    resident / safe
-MCU:POLL:1    stranger / alarm condition
+MCU:POLL:1    continuous stranger / alarm condition
 
 bridge -> MCU:
 POLL:0
@@ -235,8 +249,8 @@ powershell
 Run:
 
 ```powershell
-cd "C:\Users\31517\Downloads\CNN method"
-& "C:\Users\31517\AppData\Local\Programs\Python\Python313\python.exe" "C:\Users\31517\Downloads\CNN method\python_bridge.py"
+cd "<repository root>"
+python bridge.py
 ```
 
 Expected output:
@@ -306,6 +320,7 @@ Main facial-recognition polling:
 
 ```text
 FAC:POLL
+FAC:VIDEOREC
 MCU:POLL:<value>
 ```
 
@@ -313,7 +328,7 @@ Values:
 
 ```text
 0 = resident / safe
-1 = stranger / alarm condition
+1 = continuous stranger / alarm condition
 ```
 
 Other project messages from the implementation rough:
@@ -327,12 +342,36 @@ MCU:ARM
 CLI:NOTIF:ALARM:<message>
 CLI:NOTIF:WARNING:<message>
 CLI:NOTIF:INFO:<message>
-FAC:IMG:NEWFACE:<file link>
 FAC:IMG:REQUESTLOG:<time>
 CLI:IMG:REQUESTLOG:<timestamp>:<file link>
 ```
 
-The current face-recognition module implements the `POLL` pathway. The other message types are handled by the client/MCU side or can be added later.
+The current face-recognition module implements the `POLL` / `VIDEOREC` event pathway. The old uploaded-photo new-face flow is intentionally not used; face enrollment is handled through the local camera.
+
+## Event Video Recording
+
+When a bridge trigger is received, the module scans the camera feed for 5 seconds.
+
+If a stranger is continuously detected during that event window, MATLAB sends:
+
+```text
+MCU:POLL:1
+CLI:NOTIF:WARNING:Stranger detected and video recorded: <file path>
+```
+
+The event video is saved under:
+
+```text
+event_videos/
+```
+
+Files are named like:
+
+```text
+stranger_20260503_203012.mp4
+```
+
+If MP4 is unavailable in the MATLAB environment, the module falls back to AVI.
 
 ## Common Issues
 
@@ -340,7 +379,7 @@ The current face-recognition module implements the `POLL` pathway. The other mes
 
 Cause: Python bridge is not running or port `5002` is not listening.
 
-Fix: start `python_bridge.py` before starting recognition.
+Fix: start the repository-root `bridge.py` before starting recognition.
 
 ### Bridge says `[FAC] No client connected`
 
@@ -373,13 +412,13 @@ This is normal in bridge mode. The Arduino Serial Monitor must be closed. Watch 
 Check:
 
 - Arduino sketch uses `Serial.begin(9600)`.
-- Python bridge uses `COM3`.
+- Repository-root `bridge.py` uses `COM3`.
 - MATLAB is in bridge mode.
 - The live recognition result is actually changing between resident and stranger.
 
 ### Multiple bridge windows behave strangely
 
-Only run one `python_bridge.py` process at a time. Duplicate bridge processes can make MATLAB connect to one process while you watch another window.
+Only run one `bridge.py` process at a time. Duplicate bridge processes can make MATLAB connect to one process while you watch another window.
 
 ## GitHub / Git LFS Note
 

@@ -7,6 +7,7 @@ function FaceAccessControl(action, personName)
 %   FaceAccessControl enroll "Alice"  % capture training images, then train
 %   FaceAccessControl recognize       % start access-control recognition
 
+ensureSharedProjectPath();
 cfg = accessConfig();
 ensureProjectFolders(cfg);
 
@@ -35,6 +36,14 @@ switch action
 end
 end
 
+function ensureSharedProjectPath()
+projectRoot = fileparts(pwd);
+sharedSerialReceiver = fullfile(projectRoot, 'SerialReceiver.m');
+if exist(sharedSerialReceiver, 'file') && ~contains(path, projectRoot)
+    addpath(projectRoot);
+end
+end
+
 function cfg = accessConfig()
 cfg.photosDir = fullfile(pwd, 'photos');
 cfg.croppedDir = fullfile(pwd, 'croppedfaces');
@@ -42,6 +51,7 @@ cfg.modelDir = fullfile(pwd, 'models');
 cfg.modelFile = fullfile(cfg.modelDir, 'faceAccessNet.mat');
 cfg.peopleFile = fullfile(cfg.modelDir, 'people.csv');
 cfg.logFile = fullfile(pwd, 'access_log.csv');
+cfg.eventVideoDir = fullfile(pwd, 'event_videos');
 cfg.inputSize = [227 227];
 cfg.faceMinSize = [60 60];
 cfg.faceMergeThreshold = 10;
@@ -59,10 +69,13 @@ cfg.maxEpochs = 5;
 cfg.miniBatchSize = 32;
 cfg.learningRate = 1e-5;
 cfg.showTrainingProgress = false;
+cfg.eventMonitorSeconds = 5;
+cfg.eventVideoFrameRate = 10;
+cfg.eventDecisionTolerance = 0.5;
 
 %% 
 % facial-recognition side protocol
-% Receives: "FAC:POLL" or "POLL"
+% Receives: "FAC:POLL", "POLL", "FAC:VIDEOREC", or "VIDEOREC"
 
 
 
@@ -91,7 +104,7 @@ end
 end
 
 function ensureProjectFolders(cfg)
-folders = {cfg.photosDir, cfg.croppedDir, cfg.modelDir};
+folders = {cfg.photosDir, cfg.croppedDir, cfg.modelDir, cfg.eventVideoDir};
 for i = 1:numel(folders)
     if ~exist(folders{i}, 'dir')
         mkdir(folders{i});
@@ -298,57 +311,196 @@ displayCleanup = onCleanup(@() closeVideoDisplay(display));
 
 %% ================= COMMUNICATION AREA START =================
 comm = openMcuCommunication(cfg);
-lastMcuReply = "";
 %% ================== COMMUNICATION AREA END ==================
 
 lastLogTime = datetime('now') - seconds(10);
+event = createRecognitionEvent();
 fprintf('Access recognition started. Confidence threshold: %.2f, margin threshold: %.2f.\n', ...
     cfg.confidenceThreshold, cfg.marginThreshold);
+fprintf('Waiting for bridge trigger. Event monitoring window: %.1f seconds.\n', cfg.eventMonitorSeconds);
 
 while isVideoDisplayOpen(display) && ~escapePressed(display)
     frame = snapshot(cam);
-    [faceImg, bbox, hasFace] = cropLargestFace(frame, faceDetector);
 
-    if ~hasFace
-        annotated = insertText(frame, [10 10], 'Waiting for face...', ...
-            'FontSize', 18, 'BoxColor', 'black', 'TextColor', 'white');
-        %% 
-        replyToMcu = cfg.commDefaultReply;
-        lastMcuReply = handleMcuCommunication(comm, replyToMcu, lastMcuReply);
-        %% 
-        showVideoFrame(display, annotated);
-        continue;
+    [hasTrigger, triggerMessage] = readFaceRecognitionTrigger(comm);
+    if ~event.Active && hasTrigger
+        event = startRecognitionEvent(triggerMessage);
     end
 
-    faceImg = imresize(faceImg, cfg.inputSize);
-    [label, confidence, ~, isKnown] = recognizeFaceImage(model, faceImg, cfg);
-    name = lookupPersonName(model.people, label);
+    [annotated, result] = recognizeAccessFrame(frame, faceDetector, model, cfg, event.Active);
 
-    if isKnown
-        color = 'green';
-        doorAction = 'OPEN';
-       
-        replyToMcu = "0";
-      
-    else
-        color = 'red';
-        doorAction = 'LOCKED';
-        name = "stranger";
-      
-        replyToMcu = "1";
-        
+    if event.Active
+        event = updateRecognitionEvent(event, annotated, result);
+        annotated = addEventOverlay(annotated, event, cfg);
+
+        if isRecognitionEventComplete(event, cfg)
+            [replyToMcu, videoPath] = finishRecognitionEvent(cfg, event);
+            sendMcuPollResponse(comm, replyToMcu);
+
+            if replyToMcu == "1"
+                sendClientNotification(comm, "WARNING", ...
+                    "Stranger detected and video recorded: " + videoPath);
+            end
+
+            event = createRecognitionEvent();
+        end
     end
 
-    annotated = insertObjectAnnotation(frame, 'rectangle', bbox, char(name), 'Color', color);
-   
-    lastMcuReply = handleMcuCommunication(comm, replyToMcu, lastMcuReply);
-   
     showVideoFrame(display, annotated);
 
-    if seconds(datetime('now') - lastLogTime) > 2
-        appendAccessLog(cfg, name, label, confidence, doorAction);
+    if event.Active && result.HasFace && seconds(datetime('now') - lastLogTime) > 2
+        appendAccessLog(cfg, result.Name, result.Label, result.Confidence, result.Action);
         lastLogTime = datetime('now');
     end
+end
+end
+
+function event = createRecognitionEvent()
+event = struct( ...
+    'Active', false, ...
+    'Trigger', "", ...
+    'StartTime', NaT, ...
+    'FirstStrangerTime', NaT, ...
+    'AllDetectedFacesWereStrangers', true, ...
+    'FrameCount', 0, ...
+    'StrangerFrameCount', 0, ...
+    'Frames', {{}});
+end
+
+function event = startRecognitionEvent(triggerMessage)
+event = createRecognitionEvent();
+event.Active = true;
+event.Trigger = string(triggerMessage);
+event.StartTime = datetime('now');
+fprintf('Face recognition event started by bridge message: %s\n', event.Trigger);
+end
+
+function [annotated, result] = recognizeAccessFrame(frame, faceDetector, model, cfg, isEventActive)
+result = defaultRecognitionResult();
+
+if ~isEventActive
+    annotated = insertText(frame, [10 10], 'Waiting for sensor trigger', ...
+        'FontSize', 18, 'BoxColor', 'black', 'TextColor', 'white');
+    return;
+end
+
+[faceImg, bbox, hasFace] = cropLargestFace(frame, faceDetector);
+if ~hasFace
+    annotated = insertText(frame, [10 10], 'No face detected', ...
+        'FontSize', 18, 'BoxColor', 'black', 'TextColor', 'white');
+    result.Action = "NO_FACE";
+    return;
+end
+
+faceImg = imresize(faceImg, cfg.inputSize);
+[label, confidence, ~, isKnown] = recognizeFaceImage(model, faceImg, cfg);
+name = lookupPersonName(model.people, label);
+
+result.HasFace = true;
+result.Label = label;
+result.Confidence = confidence;
+
+if isKnown
+    result.Name = name;
+    result.Action = "OPEN";
+    result.IsStranger = false;
+    annotated = insertObjectAnnotation(frame, 'rectangle', bbox, char(name), 'Color', 'green');
+else
+    result.Name = "stranger";
+    result.Action = "LOCKED";
+    result.IsStranger = true;
+    annotated = insertObjectAnnotation(frame, 'rectangle', bbox, 'stranger', 'Color', 'red');
+end
+end
+
+function result = defaultRecognitionResult()
+result = struct( ...
+    'HasFace', false, ...
+    'Name', "", ...
+    'Label', "", ...
+    'Confidence', 0, ...
+    'Action', "WAIT", ...
+    'IsStranger', false);
+end
+
+function event = updateRecognitionEvent(event, annotatedFrame, result)
+event.FrameCount = event.FrameCount + 1;
+event.Frames{end + 1} = annotatedFrame;
+
+if result.HasFace && result.IsStranger
+    event.StrangerFrameCount = event.StrangerFrameCount + 1;
+    if isnat(event.FirstStrangerTime)
+        event.FirstStrangerTime = datetime('now');
+    end
+elseif result.HasFace || ~isnat(event.FirstStrangerTime)
+    event.AllDetectedFacesWereStrangers = false;
+end
+end
+
+function annotated = addEventOverlay(frame, event, cfg)
+elapsed = seconds(datetime('now') - event.StartTime);
+remaining = max(0, cfg.eventMonitorSeconds - elapsed);
+statusText = sprintf('Event scan %.1fs remaining', remaining);
+annotated = insertText(frame, [10 45], statusText, ...
+    'FontSize', 18, 'BoxColor', 'blue', 'TextColor', 'white');
+end
+
+function tf = isRecognitionEventComplete(event, cfg)
+tf = event.Active && seconds(datetime('now') - event.StartTime) >= cfg.eventMonitorSeconds;
+end
+
+function [replyToMcu, videoPath] = finishRecognitionEvent(cfg, event)
+videoPath = "";
+strangerDuration = 0;
+if ~isnat(event.FirstStrangerTime)
+    strangerDuration = seconds(datetime('now') - event.FirstStrangerTime);
+end
+
+isContinuousStranger = event.AllDetectedFacesWereStrangers && ...
+    event.StrangerFrameCount > 0 && ...
+    strangerDuration >= cfg.eventMonitorSeconds - cfg.eventDecisionTolerance;
+
+if isContinuousStranger
+    replyToMcu = "1";
+    videoPath = saveEventVideo(cfg, event);
+    fprintf('Event result: stranger confirmed. Video saved: %s\n', videoPath);
+else
+    replyToMcu = "0";
+    fprintf('Event result: no continuous stranger detected.\n');
+end
+end
+
+function videoPath = saveEventVideo(cfg, event)
+if ~exist(cfg.eventVideoDir, 'dir')
+    mkdir(cfg.eventVideoDir);
+end
+
+timestamp = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
+mp4Path = fullfile(cfg.eventVideoDir, "stranger_" + timestamp + ".mp4");
+aviPath = fullfile(cfg.eventVideoDir, "stranger_" + timestamp + ".avi");
+
+try
+    writeEventFrames(mp4Path, 'MPEG-4', cfg.eventVideoFrameRate, event.Frames);
+    videoPath = string(mp4Path);
+catch ME
+    fprintf('MP4 event video failed, falling back to AVI. Error: %s\n', ME.message);
+    writeEventFrames(aviPath, 'Motion JPEG AVI', cfg.eventVideoFrameRate, event.Frames);
+    videoPath = string(aviPath);
+end
+end
+
+function writeEventFrames(videoPath, profile, frameRate, frames)
+if isempty(frames)
+    error('No event frames were captured.');
+end
+
+writer = VideoWriter(char(videoPath), profile);
+writer.FrameRate = frameRate;
+open(writer);
+cleanup = onCleanup(@() close(writer));
+
+for i = 1:numel(frames)
+    writeVideo(writer, frames{i});
 end
 end
 
@@ -576,7 +728,9 @@ catch ME
 end
 end
 
-function lastMcuReply = handleMcuCommunication(comm, replyToMcu, lastMcuReply)
+function [hasTrigger, triggerMessage] = readFaceRecognitionTrigger(comm)
+hasTrigger = false;
+triggerMessage = "";
 if ~comm.Enabled || isempty(comm.Link)
     return;
 end
@@ -585,14 +739,39 @@ while communicationHasData(comm)
     message = strtrim(readCommunication(comm));
     fprintf('MCU -> MATLAB: %s\n', message);
 
-    if message == "FAC:POLL" || message == "POLL" || endsWith(message, "FAC:POLL") || contains(message, "POLL")
-        response = formatMcuPollResponse(replyToMcu);
-        writeCommunication(comm, response);
-        lastMcuReply = replyToMcu;
-        fprintf('MATLAB -> MCU: %s\n', response);
+    if isFaceRecognitionTrigger(message)
+        hasTrigger = true;
+        triggerMessage = message;
     end
 end
+end
 
+function sendMcuPollResponse(comm, replyToMcu)
+if ~comm.Enabled || isempty(comm.Link)
+    return;
+end
+
+response = formatMcuPollResponse(replyToMcu);
+writeCommunication(comm, response);
+fprintf('MATLAB -> MCU: %s\n', response);
+end
+
+function tf = isFaceRecognitionTrigger(message)
+message = upper(strtrim(string(message)));
+tf = message == "FAC:POLL" || message == "POLL" || ...
+    endsWith(message, ":POLL") || ...
+    message == "FAC:VIDEOREC" || message == "VIDEOREC" || ...
+    endsWith(message, ":VIDEOREC");
+end
+
+function sendClientNotification(comm, notificationType, message)
+if ~comm.Enabled || isempty(comm.Link)
+    return;
+end
+
+payload = "CLI:NOTIF:" + string(notificationType) + ":" + string(message);
+writeCommunication(comm, payload);
+fprintf('MATLAB -> Client: %s\n', payload);
 end
 
 function response = formatMcuPollResponse(replyToMcu)
