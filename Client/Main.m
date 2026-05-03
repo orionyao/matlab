@@ -75,7 +75,7 @@ classdef Main < handle
             % Try to connect to SerialReceiver.
             % If bridge is not running, continue in simulation mode.
             try
-                obj.clientPort = SerialReceiver(5001, "CLI");
+                obj.clientPort = SerialReceiver(5001, 'CLI');
                 pause(0.01);
                 obj.logEvent("SerialReceiver connected on port 5001.");
             catch ME
@@ -384,6 +384,54 @@ classdef Main < handle
             else
                 obj.ui.showNotification("User chose not to store event recordings.");
                 obj.logEvent("Event recording consent denied.");
+            end
+        end
+
+        function viewVideoRecording(obj, videoPath)
+            % Requirement:
+            % A video recording should be viewable.
+            %
+            % This function opens a local video recording file from the computer.
+            % It does not require an integrated video player.
+            %
+            % Example:
+            % main.viewVideoRecording("sample_event_recording.mp4")
+
+            if nargin < 2 || strlength(string(videoPath)) == 0
+                videoPath = "sample_event_recording.mp4";
+            end
+
+            videoPath = string(videoPath);
+
+            obj.ui.showNotification("Trying to open video recording: " + videoPath);
+            obj.logEvent("Video recording requested: " + videoPath);
+
+            if isfile(videoPath)
+                obj.ui.showNotification("Opening video recording: " + videoPath);
+                obj.logEvent("Video recording opened: " + videoPath);
+
+                try
+                    if ispc
+                        winopen(char(videoPath));
+                    elseif ismac
+                        system("open " + """" + videoPath + """");
+                    else
+                        system("xdg-open " + """" + videoPath + """");
+                    end
+                catch ME
+                    obj.ui.setAlarmStatus("Could not open video recording: " + ME.message);
+                    obj.logEvent("Failed to open video recording: " + ME.message);
+                end
+            else
+                obj.ui.showNotification("Video recording file not found: " + videoPath);
+                obj.logEvent("Video recording file not found: " + videoPath);
+
+                fprintf('\n========== VIDEO RECORDING VIEWER ==========\n');
+                fprintf('Video file was not found.\n');
+                fprintf('Expected file path: %s\n', videoPath);
+                fprintf('Place a video file in the Client folder or pass the full file path.\n');
+                fprintf('Example: main.viewVideoRecording("sample_event_recording.mp4")\n');
+                fprintf('============================================\n\n');
             end
         end
 
