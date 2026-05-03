@@ -4,9 +4,9 @@ function FaceAccessControl(action, personName)
 % This module enrolls residents, trains the access model, then waits for
 % bridge-triggered recognition events from the MCU/client side.
 
-%   FaceAccessControl                 % show menu
-%   FaceAccessControl enroll "Alice"  % capture training images, then train
-%   FaceAccessControl recognize       % start access-control recognition
+% FaceAccessControl                 % show menu
+% FaceAccessControl enroll "Alice"  % capture training images, then train
+% FaceAccessControl recognize       % start access-control recognition
 
 ensureSharedProjectPath();
 cfg = accessConfig();
