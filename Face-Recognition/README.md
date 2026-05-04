@@ -9,6 +9,7 @@ This module enrolls residents, trains an AlexNet-based recognition model, waits 
 - Capture resident training images from a webcam.
 - Crop and store detected faces for model training.
 - Train either a single-person verifier or multi-person classifier.
+- Delete a resident's stored face data and retrain the model.
 - Wait for MCU/client triggers instead of continuously alarming.
 - Run a 5-second event scan after `FAC:POLL` or `FAC:VIDEOREC`.
 - Return `0` for resident/safe and `1` for continuous stranger.
@@ -89,10 +90,11 @@ Direct commands:
 
 ```matlab
 FaceAccessControl("enroll", "ZHAO")
+FaceAccessControl("delete", "ZHAO")
 FaceAccessControl("recognize")
 ```
 
-## How to Run
+## Enrollment, Deletion, and Training
 
 Option `1` opens the webcam, captures face images, stores the data, then trains the model automatically.
 
@@ -119,6 +121,14 @@ Training modes:
 
 - One resident: AlexNet feature verifier.
 - Two or more residents: AlexNet transfer-learning classifier.
+
+To delete a resident without using the menu:
+
+```matlab
+FaceAccessControl("delete", "ZHAO")
+```
+
+This removes the matching entry from `models/people.csv`, deletes that resident's folders under `photos/` and `croppedfaces/`, then retrains the model from the remaining residents. If no residents remain, the old trained model is removed.
 
 ## Recognition Flow
 
