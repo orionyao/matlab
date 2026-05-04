@@ -1,42 +1,51 @@
 classdef Notification < handle
     properties
-        message string
-        type string
+        message string = ""
+        type string = "INFO"
         timestamp datetime
         priority double = 1
     end
 
     methods
         function obj = Notification(msg, type)
-            if nargin > 0
-                obj.message = msg;
-                obj.type = type;
-                obj.timestamp = datetime('now');
+            obj.timestamp = datetime('now');
+
+            if nargin >= 1
+                obj.message = string(msg);
+            end
+
+            if nargin >= 2
+                obj.type = string(type);
+                obj.setPriority();
             end
         end
 
-        %% READ FROM MCU STRING
         function readFromMCU(obj, data)
-            % Example input:
-            % "CLI:NOTIF:ALARM:Alarm has been triggered!"
-
             obj.deserialise(data);
         end
 
-        %% DESERIALISE
         function deserialise(obj, data)
-            parts = split(data, ":");
+            parts = split(string(data), ":");
 
             if numel(parts) < 4
+                obj.type = "WARNING";
+                obj.message = "Invalid notification received: " + string(data);
+                obj.timestamp = datetime('now');
+                obj.setPriority();
                 return;
             end
 
-            obj.type = parts(3);
-            obj.message = parts(4);
-            obj.timestamp = datetime('now');
+            obj.type = strip(parts(3));
 
-            % Priority logic
-            switch obj.type
+            % Joins the rest in case the message itself contains colons
+            obj.message = strjoin(parts(4:end), ":");
+
+            obj.timestamp = datetime('now');
+            obj.setPriority();
+        end
+
+        function setPriority(obj)
+            switch upper(string(obj.type))
                 case "ALARM"
                     obj.priority = 3;
                 case "WARNING"
@@ -46,16 +55,20 @@ classdef Notification < handle
             end
         end
 
-        %% DISPLAY VIA UI
         function display(obj, ui)
             formatted = obj.formatMessage();
-            ui.setStatus(formatted);
+            ui.showNotification(formatted);
+
+            if upper(string(obj.type)) == "ALARM"
+                ui.setAlarmStatus(obj.message);
+            end
         end
 
-        %% FORMAT
         function str = formatMessage(obj)
             str = sprintf("[%s] %s - %s", ...
-                obj.type, datestr(obj.timestamp), obj.message);
+                upper(string(obj.type)), ...
+                string(obj.timestamp, 'yyyy-MM-dd HH:mm:ss'), ...
+                string(obj.message));
         end
 
         function t = getTimestamp(obj)
