@@ -157,14 +157,17 @@ classdef PINService < handle
             obj.isLocked = true;
             obj.lockoutEndTime = datetime('now') + seconds(60);
             obj.displayField.Value = "LOCKED";
+            warndlg("Too many incorrect attempts. Please wait 60 seconds.", "Locked Out", "modal");
         end
 
         function locked = CheckLockout(obj)
             if obj.isLocked && datetime('now') < obj.lockoutEndTime
                 locked = true;
+                warndlg("Still locked out. Please wait a further " + datetime('now') - obj.lockoutEndTime + " seconds.", "Locked Out", "modal");
             else
                 obj.isLocked = false;
                 locked = false;
+                warndlg("Lockout lifted. You may try entering the PIN again.", "Lockout Ended", "modal");
             end
         end
 
