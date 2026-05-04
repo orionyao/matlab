@@ -1,7 +1,7 @@
 #include ".\MCUController.h"
 
 MCUController::MCUController(int pin_doorLock, int pin_motionSensor, int pin_buzzer, int pin_solenoid, int pin_led)
-    : stream(), lock(pin_solenoid, "Solenoid"), alarm(pin_buzzer, "Alarm"), led(pin_led, "LED"), pinService()
+    : stream(), lock(pin_solenoid, "Solenoid"), alarm(pin_buzzer, "Buzzer"), led(pin_led, "LED"), pinService()
 {   
     /*  Initialise all values */
     alarmState = false; // Alarm is initially not sounding
@@ -28,12 +28,47 @@ void MCUController::Main(){
         if ( message.startsWith("POLL:") ){
             message.remove(0,5); // Remove the "POLL:" part of the message 
 
-            if ( message == "1" ){ 
-                facialRecognitionTriggered = true;
+            if ( message.startsWith("FAC:") ){
+                message.remove(0,4); // Remove the "FAC:" part of the message 
+
+                if ( message == "1" ){ 
+                    facialRecognitionTriggered = true;
+                }
+                else if ( message == "0" ){ 
+                    facialRecognitionTriggered = false;
+                }   
             }
-            else if ( message == "0" ){ 
-                facialRecognitionTriggered = false;
+
+            else if ( message.startsWith("SENSOR") ){
+                message.remove(0,7); // Removes the "SENSOR:" part of the message
+
+                String motionState = sensors[1].ReadState() ? "true" : "false";
+                String doorLockState = sensors[0].ReadState() ? "true" : "false";
+
+                String motionStatus = sensors[1].GetID() + "-" + motionState;
+                String doorLockStatus = sensors[0].GetID() + "-" + doorLockState;
+
+                stream.Write("CLI:POLL:SENSOR:" + motionStatus + "," + doorLockStatus);
             }
+
+            else if ( message.startsWith("ACTUATOR")){
+                message.remove(0,9); // Removes the ACTUATOR part of the message
+
+                String buzzerState = alarm.GetState() ? "true" : "false";
+                String lockState = lock.GetState() ? "true" : "false";
+
+                String buzzerStatus = alarm.GetID() + "-" + buzzerState;
+                String lockStatus = lock.GetID() + "-" + lockState;
+
+                stream.Write("CLI:POLL:ACTUATOR:" + buzzerStatus + "," + lockStatus);
+
+            }
+
+            else if ( message.startsWith("ARMED") ){
+                String armedState = armed ? "true" : "false";
+                stream.Write("CLI:ARMED:" + armedState);
+            }
+
         }
 
         else if ( message.startsWith("PIN:")){
@@ -72,16 +107,6 @@ void MCUController::Main(){
             Arm();
         } 
         
-        
-        else if ( message.startsWith("SENSORPOLL") ){
-            String motionState = sensors[1].ReadState() ? "true" : "false";
-            String doorLockState = sensors[0].ReadState() ? "true" : "false";
-
-            String motionStatus = sensors[1].GetID() + "-" + motionState;
-            String doorLockStatus = sensors[0].GetID() + "-" + doorLockState;
-
-            stream.Write("CLI:SENSOR:" + motionStatus + "," + doorLockStatus);
-        }
     } // < end of the check if there was messages sent to the MCU
     
     // If the system is armed, then respond

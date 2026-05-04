@@ -73,7 +73,7 @@ function vals = SensorPoll(port)
     vals = struct(); % init
     
     % Send the poll request to the MCU
-    pollMessage = "MCU:SENSORPOLL";
+    pollMessage = "MCU:POLL:SENSOR";
     port.Write(pollMessage);
 
     % Wait for a response from the MCU every 10ms
