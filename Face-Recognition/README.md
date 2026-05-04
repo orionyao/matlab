@@ -20,6 +20,7 @@ This module enrolls residents, trains an AlexNet-based recognition model, waits 
 ```text
 Face-Recognition/
   FaceAccessControl.m        Main MATLAB face-recognition program
+  StartFaceRecognition.m     Boot script for bridge-triggered recognition
   README.md                  Module documentation
   access_log.csv             Runtime recognition log
   event_videos/              Runtime stranger video recordings
@@ -77,6 +78,13 @@ Then start the face-recognition module from this folder:
 
 ```matlab
 FaceAccessControl
+```
+
+For full-system startup, run the boot script instead. It skips the menu,
+opens camera recognition, connects to the bridge, and waits for triggers:
+
+```matlab
+StartFaceRecognition
 ```
 
 Menu:
