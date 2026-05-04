@@ -1,11 +1,12 @@
 
 function FaceAccessControl(action, personName)
-% FaceAccessControl  Camera based face-recognition access control program.
+% FACEACCESSCONTROL Camera-based facial recognition for the alarm system.
+% This module enrolls residents, trains the access model, then waits for
+% bridge-triggered recognition events from the MCU/client side.
 
-% Usage:
-%   FaceAccessControl                 % show menu
-%   FaceAccessControl enroll "Alice"  % capture training images, then train
-%   FaceAccessControl recognize       % start access-control recognition
+% FaceAccessControl                 % show menu
+% FaceAccessControl enroll "Alice"  % capture training images, then train
+% FaceAccessControl recognize       % start access-control recognition
 
 ensureSharedProjectPath();
 cfg = accessConfig();
@@ -73,18 +74,15 @@ cfg.eventMonitorSeconds = 5;
 cfg.eventVideoFrameRate = 10;
 cfg.eventDecisionTolerance = 0.5;
 
-%% 
-% facial-recognition side protocol
-% Receives: "FAC:POLL", "POLL", "FAC:VIDEOREC", or "VIDEOREC"
+% 
+% Bridge communication
 
-
-
-% MCU/client-test message.
+% The bridge strips the leading FAC: prefix before MATLAB receives messages.
+% Supported triggers: POLL and VIDEOREC.
 cfg.commEnabled = true;
 cfg.bridgePort = 5002;
 cfg.bridgeStreamID = "FAC";
 cfg.commDefaultReply = "0";
-%% 
 end
 
 function action = chooseAction()
@@ -309,9 +307,9 @@ previewFrame = snapshot(cam);
 display = createVideoDisplay(previewFrame, 'Face access recognition - close to stop');
 displayCleanup = onCleanup(@() closeVideoDisplay(display));
 
-%% 
+% Connect to the repository bridge. Recognition can still run without it,
+% but MCU/client triggering will be unavailable.
 comm = openMcuCommunication(cfg);
-%%
 
 lastLogTime = datetime('now') - seconds(10);
 event = createRecognitionEvent();
@@ -322,6 +320,8 @@ fprintf('Waiting for bridge trigger. Event monitoring window: %.1f seconds.\n', 
 while isVideoDisplayOpen(display) && ~escapePressed(display)
     frame = snapshot(cam);
 
+    % The camera stays live, but event judgement starts only after the
+    % bridge sends POLL or VIDEOREC.
     [hasTrigger, triggerMessage] = readFaceRecognitionTrigger(comm);
     if ~event.Active && hasTrigger
         event = startRecognitionEvent(triggerMessage);
@@ -333,6 +333,7 @@ while isVideoDisplayOpen(display) && ~escapePressed(display)
         event = updateRecognitionEvent(event, annotated, result);
         annotated = addEventOverlay(annotated, event, cfg);
 
+        % Once the 5-second window ends, reply once and reset to idle.
         if isRecognitionEventComplete(event, cfg)
             [replyToMcu, videoPath] = finishRecognitionEvent(cfg, event);
             sendMcuPollResponse(comm, replyToMcu);
@@ -356,6 +357,8 @@ end
 end
 
 function event = createRecognitionEvent()
+% CREATE RECOGNITION EVENT
+% Stores state for one sensor-triggered 5-second recognition window.
 event = struct( ...
     'Active', false, ...
     'Trigger', "", ...
@@ -376,6 +379,8 @@ fprintf('Face recognition event started by bridge message: %s\n', event.Trigger)
 end
 
 function [annotated, result] = recognizeAccessFrame(frame, faceDetector, model, cfg, isEventActive)
+% RECOGNIZE ACCESS FRAME
+% Returns a simplified resident/stranger result for one camera frame.
 result = defaultRecognitionResult();
 
 if ~isEventActive
@@ -424,6 +429,9 @@ result = struct( ...
 end
 
 function event = updateRecognitionEvent(event, annotatedFrame, result)
+% UPDATE RECOGNITION EVENT
+% A valid alarm event requires detected faces to remain stranger throughout
+% the event window. Resident or no-face frames break the continuous sequence.
 event.FrameCount = event.FrameCount + 1;
 event.Frames{end + 1} = annotatedFrame;
 
@@ -450,6 +458,8 @@ tf = event.Active && seconds(datetime('now') - event.StartTime) >= cfg.eventMoni
 end
 
 function [replyToMcu, videoPath] = finishRecognitionEvent(cfg, event)
+% FINISH RECOGNITION EVENT
+% Reply 1 only when stranger was continuously present for the event window.
 videoPath = "";
 strangerDuration = 0;
 if ~isnat(event.FirstStrangerTime)
@@ -471,6 +481,8 @@ end
 end
 
 function videoPath = saveEventVideo(cfg, event)
+% SAVE EVENT VIDEO
+% MP4 is preferred for easy playback; AVI is used as a fallback.
 if ~exist(cfg.eventVideoDir, 'dir')
     mkdir(cfg.eventVideoDir);
 end
@@ -707,7 +719,6 @@ label = string(predictedLabel);
 isKnown = confidence >= cfg.confidenceThreshold && margin >= cfg.marginThreshold;
 end
 
-%%
 function comm = openMcuCommunication(cfg)
 comm.Enabled = false;
 comm.Link = [];
@@ -729,6 +740,8 @@ end
 end
 
 function [hasTrigger, triggerMessage] = readFaceRecognitionTrigger(comm)
+% READ FACE RECOGNITION TRIGGER
+% Consumes pending bridge messages and returns the latest valid trigger.
 hasTrigger = false;
 triggerMessage = "";
 if ~comm.Enabled || isempty(comm.Link)
@@ -747,6 +760,8 @@ end
 end
 
 function sendMcuPollResponse(comm, replyToMcu)
+% SEND MCU POLL RESPONSE
+% The bridge strips MCU: before writing POLL:0/1 to the serial MCU link.
 if ~comm.Enabled || isempty(comm.Link)
     return;
 end
@@ -765,6 +780,8 @@ tf = message == "FAC:POLL" || message == "POLL" || ...
 end
 
 function sendClientNotification(comm, notificationType, message)
+% SEND CLIENT NOTIFICATION
+% CLI: routes the warning to the client/GUI side through the shared bridge.
 if ~comm.Enabled || isempty(comm.Link)
     return;
 end
@@ -790,7 +807,6 @@ end
 function writeCommunication(comm, message)
 comm.Link.Write(message);
 end
-%% 
 
 function plotMode = trainingPlotMode(cfg)
 if cfg.showTrainingProgress
