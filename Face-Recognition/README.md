@@ -20,6 +20,8 @@ This module enrolls residents, trains an AlexNet-based recognition model, waits 
 ```text
 Face-Recognition/
   FaceAccessControl.m        Main MATLAB face-recognition program
+  EnrollFace.m               Boot script for resident enrollment
+  DeleteFace.m               Boot script for resident deletion
   StartFaceRecognition.m     Boot script for bridge-triggered recognition
   README.md                  Module documentation
   access_log.csv             Runtime recognition log
@@ -100,6 +102,14 @@ Direct commands:
 FaceAccessControl("enroll", "ZHAO")
 FaceAccessControl("delete", "ZHAO")
 FaceAccessControl("recognize")
+```
+
+Shortcut entry points are also provided for integration:
+
+```matlab
+EnrollFace("ZHAO")
+DeleteFace("ZHAO")
+StartFaceRecognition
 ```
 
 ## Enrollment, Deletion, and Training
