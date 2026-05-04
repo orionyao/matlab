@@ -92,7 +92,7 @@ FaceAccessControl("enroll", "ZHAO")
 FaceAccessControl("recognize")
 ```
 
-## Enrollment and Training
+## How to Run
 
 Option `1` opens the webcam, captures face images, stores the data, then trains the model automatically.
 
