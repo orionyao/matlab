@@ -6,6 +6,7 @@ function FaceAccessControl(action, personName)
 
 % FaceAccessControl                 % show menu
 % FaceAccessControl enroll "Alice"  % capture training images, then train
+% FaceAccessControl delete "Alice"  % delete a resident and retrain
 % FaceAccessControl recognize       % start access-control recognition
 
 ensureSharedProjectPath();
@@ -32,8 +33,14 @@ switch action
     case "recognize"
         runAccessRecognition(cfg);
 
+    case "delete"
+        if strlength(string(personName)) == 0
+            personName = input('Enter person name to delete: ', 's');
+        end
+        deletePerson(cfg, string(personName));
+
     otherwise
-        error('Unknown action: %s. Use enroll or recognize.', action);
+        error('Unknown action: %s. Use enroll, delete, or recognize.', action);
 end
 end
 
@@ -191,6 +198,39 @@ fprintf('Capture complete: %s. Current valid training images: %d.\n', ...
     fullfile('croppedfaces', label), saved);
 if saved == 0
     fprintf('No training images were saved. Move closer to the camera or improve lighting, then enroll again.\n');
+end
+end
+
+function deletePerson(cfg, personName)
+personName = strtrim(personName);
+if strlength(personName) == 0
+    error('Person name cannot be empty.');
+end
+
+people = readPeopleTable(cfg);
+matchIdx = find(strcmpi(people.Name, personName), 1);
+if isempty(matchIdx)
+    if height(people) > 0
+        disp(people(:, {'Label', 'Name'}));
+    end
+    error('Person "%s" was not found in models/people.csv.', personName);
+end
+
+label = string(people.Label(matchIdx));
+displayName = string(people.Name(matchIdx));
+removePersonImageFolder(cfg.photosDir, label);
+removePersonImageFolder(cfg.croppedDir, label);
+
+people(matchIdx, :) = [];
+writetable(people, cfg.peopleFile);
+fprintf('Deleted face data for %s (%s).\n', displayName, label);
+
+if height(people) == 0
+    deleteModelIfPresent(cfg);
+    fprintf('No residents remain. Existing recognition model was removed.\n');
+else
+    fprintf('Retraining access model after deleting %s.\n', displayName);
+    trainAccessModel(cfg);
 end
 end
 
@@ -677,6 +717,25 @@ label = sprintf('p%03d', height(people) + 1);
 displayName = personName;
 people = [people; table(string(label), string(displayName), 'VariableNames', {'Label', 'Name'})];
 writetable(people, cfg.peopleFile);
+end
+
+function removePersonImageFolder(parentDir, label)
+label = string(label);
+if isempty(regexp(label, '^p\d{3}$', 'once'))
+    error('Refusing to delete folder for unexpected person label: %s.', label);
+end
+
+targetDir = fullfile(parentDir, label);
+if exist(targetDir, 'dir')
+    rmdir(targetDir, 's');
+    fprintf('Removed folder: %s\n', targetDir);
+end
+end
+
+function deleteModelIfPresent(cfg)
+if exist(cfg.modelFile, 'file')
+    delete(cfg.modelFile);
+end
 end
 
 function people = readPeopleTable(cfg)
