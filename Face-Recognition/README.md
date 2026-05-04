@@ -205,7 +205,7 @@ An empty Arduino can mimic the MCU by:
 - receiving `POLL:0` / `POLL:1`;
 - using the board LED as the alarm indicator.
 
-Expected chain:
+Run Chain:
 
 ```text
 Arduino -> FAC:POLL
