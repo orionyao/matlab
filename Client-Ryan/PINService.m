@@ -66,7 +66,8 @@ classdef PINService < handle
                 'Position', [30 30 200 40], ...
                 'ButtonPushedFcn', @(~,~)obj.ForgotPIN());
 
-            uiwait(obj.fig);
+            uiwait(obj.fig); % wait for the object to close and suspend execution until then
+
         end
 
         %% BUTTON HANDLER
@@ -144,7 +145,7 @@ classdef PINService < handle
             obj.clientPort.Write(msg);
             
             while ( obj.clientPort.CheckForData() == false )
-                uiwait(obj.fig, 0.01);
+                pause(0.01);
             end
 
             response = obj.clientPort.Read();
