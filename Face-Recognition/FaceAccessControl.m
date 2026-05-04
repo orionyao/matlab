@@ -45,21 +45,28 @@ end
 end
 
 function ensureSharedProjectPath()
-projectRoot = fileparts(pwd);
-sharedSerialReceiver = fullfile(projectRoot, 'SerialReceiver.m');
-if exist(sharedSerialReceiver, 'file') && ~contains(path, projectRoot)
-    addpath(projectRoot);
+faceRoot = faceModuleDir();
+candidateRoots = {faceRoot, fileparts(faceRoot)};
+
+for i = 1:numel(candidateRoots)
+    projectRoot = candidateRoots{i};
+    sharedSerialReceiver = fullfile(projectRoot, 'SerialReceiver.m');
+    if exist(sharedSerialReceiver, 'file') && ~contains(path, projectRoot)
+        addpath(projectRoot);
+        return;
+    end
 end
 end
 
 function cfg = accessConfig()
-cfg.photosDir = fullfile(pwd, 'photos');
-cfg.croppedDir = fullfile(pwd, 'croppedfaces');
-cfg.modelDir = fullfile(pwd, 'models');
+faceRoot = faceModuleDir();
+cfg.photosDir = fullfile(faceRoot, 'photos');
+cfg.croppedDir = fullfile(faceRoot, 'croppedfaces');
+cfg.modelDir = fullfile(faceRoot, 'models');
 cfg.modelFile = fullfile(cfg.modelDir, 'faceAccessNet.mat');
 cfg.peopleFile = fullfile(cfg.modelDir, 'people.csv');
-cfg.logFile = fullfile(pwd, 'access_log.csv');
-cfg.eventVideoDir = fullfile(pwd, 'event_videos');
+cfg.logFile = fullfile(faceRoot, 'access_log.csv');
+cfg.eventVideoDir = fullfile(faceRoot, 'event_videos');
 cfg.inputSize = [227 227];
 cfg.faceMinSize = [60 60];
 cfg.faceMergeThreshold = 10;
@@ -90,6 +97,10 @@ cfg.commEnabled = true;
 cfg.bridgePort = 5002;
 cfg.bridgeStreamID = "FAC";
 cfg.commDefaultReply = "0";
+end
+
+function faceRoot = faceModuleDir()
+faceRoot = fileparts(mfilename('fullpath'));
 end
 
 function action = chooseAction()

@@ -4,6 +4,8 @@ function EnrollFace(personName)
 
 scriptDir = fileparts(mfilename('fullpath'));
 if ~isempty(scriptDir)
+    addpath(scriptDir);
+    addpath(fileparts(scriptDir));
     cd(scriptDir);
 end
 
