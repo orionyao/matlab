@@ -216,9 +216,4 @@ bridge -> POLL:0/1
 Arduino LED updates
 ```
 
-## Notes
 
-- MATLAB does not open the Arduino COM port directly.
-- The repository-root `bridge.py` owns the serial connection to the MCU.
-- Keep Arduino Serial Monitor closed while the bridge is running.
-- `models/faceAccessNet.mat`, `photos/`, and `croppedfaces/` contain biometric data and should be handled with consent and privacy controls.
