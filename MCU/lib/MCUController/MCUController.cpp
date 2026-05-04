@@ -146,17 +146,25 @@ void MCUController::Main(){
 }
 
 bool MCUController::PollSensors(){
+    // Check if the door lock is low (pushed away) and the motion sensor detects motion
+    if ( !sensors[0].ReadState() && sensors[1].ReadState() ){ 
+        return true;
+    }
+    else {
+        return false;
+    }
+
     // Iterate through the sensors and if one of them is triggered then return true to indicate the alarm should be sounded
-    for ( Sensor sensor : sensors ){
+    /*for ( Sensor sensor : sensors ){
         if ( sensor.ReadState() ){
             return true;
         }
         // This is to check that ALL of the sensors are activated as per requirements
-        else {
+        //else {
             return false;
         }
     }
-    return false;
+    return false;*/
 }
 
 void MCUController::AlarmSequence(){

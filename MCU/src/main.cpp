@@ -29,7 +29,7 @@ void test(){
     Serial.println(motionState);
     
     // Trigger buzzer if door lock is LOW or motion is detected
-    if (!doorLockState || motionState) {
+    if (!doorLockState || !motionState) {
         Serial.println(">>> ALARM ACTIVATED - Door Lock is LOW or Motion Detected!");
         alarm.Activate(1000);
         solenoid.Activate();
