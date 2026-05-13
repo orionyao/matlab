@@ -16,15 +16,26 @@ classdef Notification < handle
             obj.message = message;
             obj.type = type;
             obj.timestamp = timestamp;
-
-            obj.Display();
         end
 
         function str = GetType(obj)
             str = obj.type;
         end
         
+        %% DISPLAY VIA UI
+        function Display(obj)
+            if obj.priority == 3
+                errordlg(obj.message, "Alert!", "modal");
+            elseif obj.priority == 2
+                warndlg(obj.message, "Warning!", "modal");
+            else
+                msgbox(obj.message , "Info", "modal");
+            end
+        end
+      
     end
+
+
 
     %% Private methods
     methods ( Access = private )
@@ -39,7 +50,7 @@ classdef Notification < handle
             timestamp = datetime('now');
 
             % Priority logic
-            switch obj.type
+            switch type
                 case "ALARM"
                     obj.priority = 3;
                 case "WARNING"
@@ -49,21 +60,11 @@ classdef Notification < handle
             end
         end
 
-        %% DISPLAY VIA UI
-        function Display(obj)
-            if obj.priority == 3
-                errordlg(obj.message, "Alert!", "modal");
-            elseif obj.priority == 2
-                warndlg(obj.message, "Warning!", "modal");
-            else
-                msgbox(obj.formatMessag , "Info", "modal");
-            end
-        end
 
         %% FORMAT
         function str = FormatMessage(obj)
             str = sprintf("[%s] %s - %s", ...
-                obj.type, datestr(obj.timestamp), obj.message);
+                obj.type, datetime(obj.timestamp), obj.message);
         end
     end
 end
