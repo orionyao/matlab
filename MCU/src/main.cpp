@@ -27,6 +27,10 @@ void test(){
     Serial.print(doorLockState);
     Serial.print("  |  Motion Sensor (Pin 40): ");
     Serial.println(motionState);
+
+    String motionStatestr = motionState ? "true" : "false";
+    String doorLockStatestr = doorLockState ? "true" : "false";
+    Serial.println("MYTEST:" + motionStatestr + ' ' + doorLockStatestr);
     
     // Trigger buzzer if door lock is LOW or motion is detected
     if (!doorLockState || !motionState) {
@@ -67,7 +71,7 @@ void setup(){
 
 void loop(){
     controller.Main();
-    delay(100);
+    delay(20);
 
     //test(); // Jacob use this pls <--
 }
