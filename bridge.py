@@ -4,7 +4,7 @@ import socket # Local host to listen for data on certain sockets
 import time # Used for suspending the program
 import select # Checks through sockets and verifies if they are able to connect
 
-SERIAL_PORT = 'COM3'  
+SERIAL_PORT = 'COM4'  
 
 # Hosts the two services (app and facial recognition) to listen on certain ports to broadcast the serial messages from the MCU,
 # allowing them to listen on these ports.
