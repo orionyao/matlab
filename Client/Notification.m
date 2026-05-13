@@ -1,51 +1,56 @@
 classdef Notification < handle
-    properties
-        message string = ""
-        type string = "INFO"
+    
+    %% Private properties
+    properties (Access = private)
+        message string
+        type string
         timestamp datetime
         priority double = 1
     end
 
-    methods
-        function obj = Notification(msg, type)
-            obj.timestamp = datetime('now');
+    %% Public methods
+    methods (Access = public)
+        function obj = Notification(msg)
+            [type, message, timestamp] = obj.Deserialise(msg);
 
-            if nargin >= 1
-                obj.message = string(msg);
-            end
-
-            if nargin >= 2
-                obj.type = string(type);
-                obj.setPriority();
-            end
+            obj.message = message;
+            obj.type = type;
+            obj.timestamp = timestamp;
         end
 
-        function readFromMCU(obj, data)
-            obj.deserialise(data);
+        function str = GetType(obj)
+            str = obj.type;
         end
-
-        function deserialise(obj, data)
-            parts = split(string(data), ":");
-
-            if numel(parts) < 4
-                obj.type = "WARNING";
-                obj.message = "Invalid notification received: " + string(data);
-                obj.timestamp = datetime('now');
-                obj.setPriority();
-                return;
+        
+        %% DISPLAY VIA UI
+        function Display(obj)
+            if obj.priority == 3
+                errordlg(obj.message, "Alert!", "modal");
+            elseif obj.priority == 2
+                warndlg(obj.message, "Warning!", "modal");
+            else
+                msgbox(obj.message , "Info", "modal");
             end
-
-            obj.type = strip(parts(3));
-
-            % Joins the rest in case the message itself contains colons
-            obj.message = strjoin(parts(4:end), ":");
-
-            obj.timestamp = datetime('now');
-            obj.setPriority();
         end
+      
+    end
 
-        function setPriority(obj)
-            switch upper(string(obj.type))
+
+
+    %% Private methods
+    methods ( Access = private )
+
+        %% DESERIALISE
+        function [type, message, timestamp] = Deserialise(obj, data)
+            % e.g. MCU:NOTIF:<ALARM/WARNING/INFO>:<message>
+            parts = split(data, ":");
+
+            type = parts(2);
+            message = parts(3);
+            timestamp = datetime('now');
+
+            % Priority logic
+            switch type
                 case "ALARM"
                     obj.priority = 3;
                 case "WARNING"
@@ -55,24 +60,11 @@ classdef Notification < handle
             end
         end
 
-        function display(obj, ui)
-            formatted = obj.formatMessage();
-            ui.showNotification(formatted);
 
-            if upper(string(obj.type)) == "ALARM"
-                ui.setAlarmStatus(obj.message);
-            end
-        end
-
-        function str = formatMessage(obj)
+        %% FORMAT
+        function str = FormatMessage(obj)
             str = sprintf("[%s] %s - %s", ...
-                upper(string(obj.type)), ...
-                string(obj.timestamp, 'yyyy-MM-dd HH:mm:ss'), ...
-                string(obj.message));
-        end
-
-        function t = getTimestamp(obj)
-            t = obj.timestamp;
+                obj.type, datetime(obj.timestamp), obj.message);
         end
     end
 end
