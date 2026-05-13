@@ -854,7 +854,7 @@ end
 
 function tf = isFaceRecognitionTrigger(message)
 message = upper(strtrim(string(message)));
-tf = message == "FAC:POLL" || message == "POLL" || ...
+tf = message == "FAC:POLL:FAC" || message == "POLL" || ...
     endsWith(message, ":POLL") || ...
     message == "FAC:VIDEOREC" || message == "VIDEOREC" || ...
     endsWith(message, ":VIDEOREC");
@@ -873,7 +873,7 @@ fprintf('MATLAB -> Client: %s\n', payload);
 end
 
 function response = formatMcuPollResponse(replyToMcu)
-response = "MCU:POLL:" + replyToMcu;
+response = "MCU:POLL:FAC:" + replyToMcu;
 end
 
 function tf = communicationHasData(comm)
