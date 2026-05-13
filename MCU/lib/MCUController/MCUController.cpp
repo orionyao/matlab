@@ -1,5 +1,8 @@
 #include ".\MCUController.h"
 
+int maxIters = 2/0.02; // Sensor poll every 2 seconds compensating the delay from main
+int iters = 0;
+
 MCUController::MCUController(int pin_doorLock, int pin_motionSensor, int pin_buzzer, int pin_solenoid, int pin_led)
     : stream(), lock(pin_solenoid, "Solenoid"), alarm(pin_buzzer, "Buzzer"), led(pin_led, "LED"), pinService()
 {   
@@ -115,21 +118,26 @@ void MCUController::Main(){
         // If the alarm is currently sounding, check if it has been sounding for 15 minutes and if so then automatically disable the alarm
         if ( alarmState == true ){
             long currentTime = millis() / 1000 / 60; 
-            if ( currentTime - alarmStartTime >= 15 ){ 
+            if ( currentTime - alarmStartTime >= 1 ){ //15 ){ // Set to 1 minute for demonstration but should be 15 in practice 
                 Disarm();
             }
         }
         else
         {
             // If the sensors and facial recognition has been triggered then sound the alarm
-            if ( sensorTriggered && facialRecognitionTriggered ){
+            if ( sensorTriggered == true && facialRecognitionTriggered == true ){
+                led.Activate();
                 alarmState = true;
                 AlarmSequence(); 
             }
             
             // Send a poll request to the facial recognition to check if it has detected anything (only if the system is armed, otherwise there is no point)
             if ( alarmState == false ){
-                stream.Write("FAC:POLL"); 
+                if ( iters > maxIters){
+                    stream.Write("FAC:POLL"); 
+                    iters = 0;
+                }
+                iters++;
             }
         }
     }
@@ -201,4 +209,6 @@ void MCUController::Disarm(){
     alarm.Deactivate();
 
     armedStartTime = -1;
+    alarmStartTime = -1;
+    alarmState = false;
 }
