@@ -212,6 +212,73 @@ if saved == 0
 end
 end
 
+function captureTrainingImagesWithCamera(cfg, personName, cam, faceDetector, display)
+personName = strtrim(string(personName));
+if strlength(personName) == 0
+    error('Person name cannot be empty.');
+end
+
+[label, displayName] = getOrCreatePersonLabel(cfg, personName);
+rawDir = fullfile(cfg.photosDir, label);
+cropDir = fullfile(cfg.croppedDir, label);
+if ~exist(rawDir, 'dir'), mkdir(rawDir); end
+if ~exist(cropDir, 'dir'), mkdir(cropDir); end
+
+fprintf('Capturing training images for %s. Target new images: %d.\n', displayName, cfg.captureCount);
+fprintf('Slowly turn your head and vary expression/distance for better recognition.\n');
+
+saved = countImages(cropDir);
+target = saved + cfg.captureCount;
+frameIdx = 0;
+
+while isVideoDisplayOpen(display) && ~escapePressed(display) && saved < target
+    frameIdx = frameIdx + 1;
+    frame = snapshot(cam);
+    frameGray = frameToGray(frame);
+    detectFrame = histeq(frameGray);
+
+    bboxes = step(faceDetector, detectFrame);
+    validBoxes = bboxes(all(bboxes(:, 3:4) >= cfg.faceMinSize, 2), :);
+
+    if size(validBoxes, 1) == 1
+        faceBox = bboxToImageBounds(addPaddingToBBox(validBoxes(1, :), cfg.bboxPad), size(frame));
+        annotated = insertShape(frame, 'Rectangle', validBoxes(1, :), ...
+            'LineWidth', 4, 'Color', 'cyan');
+        annotated = insertText(annotated, [10 10], ...
+            sprintf('%s %d/%d TRAIN', char(displayName), saved, target), ...
+            'FontSize', 18, 'BoxColor', 'cyan', 'TextColor', 'black');
+
+        if mod(frameIdx, cfg.captureEveryNFrames) == 0
+            faceImg = cropByBBox(frame, faceBox);
+            saved = saved + 1;
+            rawPath = fullfile(rawDir, sprintf('%05d.jpg', saved));
+            cropPath = fullfile(cropDir, sprintf('%05d.jpg', saved));
+            imwrite(frame, rawPath);
+            imwrite(faceImg, cropPath);
+            annotated = insertText(annotated, [10 45], sprintf('Saved %d/%d', saved, target), ...
+                'FontSize', 18, 'BoxColor', 'green', 'TextColor', 'white');
+            pause(cfg.capturePause);
+        end
+    elseif size(validBoxes, 1) > 1
+        annotated = insertShape(frame, 'Rectangle', validBoxes, ...
+            'LineWidth', 3, 'Color', 'yellow');
+        annotated = insertText(annotated, [10 10], 'Multiple faces detected - not saving', ...
+            'FontSize', 18, 'BoxColor', 'yellow', 'TextColor', 'black');
+    else
+        annotated = insertText(frame, [10 10], 'No face detected', ...
+            'FontSize', 18, 'BoxColor', 'red', 'TextColor', 'white');
+    end
+
+    showVideoFrame(display, annotated);
+end
+
+fprintf('Capture complete: %s. Current valid training images: %d.\n', ...
+    fullfile('croppedfaces', label), saved);
+if saved == 0
+    fprintf('No training images were saved. Move closer to the camera or improve lighting, then enroll again.\n');
+end
+end
+
 function deletePerson(cfg, personName)
 personName = strtrim(personName);
 if strlength(personName) == 0
@@ -342,11 +409,13 @@ fprintf('Authorized label: %s, stranger threshold: %.2f.\n', string(labels(1)), 
 end
 
 function runAccessRecognition(cfg)
-if ~exist(cfg.modelFile, 'file')
-    error('Model file was not found. Run FaceAccessControl enroll first so the model can be trained.');
+if exist(cfg.modelFile, 'file')
+    model = load(cfg.modelFile);
+else
+    model = [];
+    fprintf('Model file was not found. Recognition will wait for FAC:TRAIN:<name> before access decisions are available.\n');
 end
 
-model = load(cfg.modelFile);
 faceDetector = vision.CascadeObjectDetector( ...
     'FrontalFaceCART', ...
     'MinSize', cfg.faceMinSize, ...
@@ -371,11 +440,16 @@ fprintf('Waiting for bridge trigger. Event monitoring window: %.1f seconds.\n', 
 while isVideoDisplayOpen(display) && ~escapePressed(display)
     frame = snapshot(cam);
 
-    % The camera stays live, but event judgement starts only after the
-    % bridge sends POLL or VIDEOREC.
-    [hasTrigger, triggerMessage] = readFaceRecognitionTrigger(comm);
-    if ~event.Active && hasTrigger
-        event = startRecognitionEvent(triggerMessage);
+    % The camera stays live. Bridge commands can either start one access
+    % judgement window or switch into enrollment/training mode.
+    commands = readFaceRecognitionCommands(comm);
+    for commandIdx = 1:numel(commands)
+        command = commands(commandIdx);
+        if command.Type == "TRAIN"
+            [model, event] = handleTrainingCommand(cfg, cam, faceDetector, display, model, comm, command.Argument);
+        elseif command.Type == "EVENT" && ~event.Active
+            event = startRecognitionEvent(command.Message);
+        end
     end
 
     [annotated, result] = recognizeAccessFrame(frame, faceDetector, model, cfg, event.Active);
@@ -404,6 +478,30 @@ while isVideoDisplayOpen(display) && ~escapePressed(display)
         appendAccessLog(cfg, result.Name, result.Label, result.Confidence, result.Action);
         lastLogTime = datetime('now');
     end
+end
+end
+
+function [model, event] = handleTrainingCommand(cfg, cam, faceDetector, display, model, comm, personName)
+event = createRecognitionEvent();
+personName = strtrim(string(personName));
+
+if strlength(personName) == 0
+    fprintf('Ignored FAC:TRAIN command because no name was provided.\n');
+    sendClientNotification(comm, "WARNING", "Face training command ignored because no name was provided.");
+    return;
+end
+
+fprintf('Face training command received for %s.\n', personName);
+sendClientNotification(comm, "INFO", "Face training started for " + personName + ".");
+
+try
+    captureTrainingImagesWithCamera(cfg, personName, cam, faceDetector, display);
+    trainAccessModel(cfg);
+    model = load(cfg.modelFile);
+    sendClientNotification(comm, "INFO", "A new face has been added to the system: " + personName + ".");
+catch ME
+    fprintf('Face training failed for %s: %s\n', personName, ME.message);
+    sendClientNotification(comm, "WARNING", "Face training failed for " + personName + ": " + ME.message);
 end
 end
 
@@ -437,6 +535,13 @@ result = defaultRecognitionResult();
 if ~isEventActive
     annotated = insertText(frame, [10 10], 'Waiting for sensor trigger', ...
         'FontSize', 18, 'BoxColor', 'black', 'TextColor', 'white');
+    return;
+end
+
+if isempty(model)
+    annotated = insertText(frame, [10 10], 'No trained model - waiting for FAC:TRAIN:name', ...
+        'FontSize', 18, 'BoxColor', 'red', 'TextColor', 'white');
+    result.Action = "NO_MODEL";
     return;
 end
 
@@ -820,11 +925,10 @@ catch ME
 end
 end
 
-function [hasTrigger, triggerMessage] = readFaceRecognitionTrigger(comm)
-% READ FACE RECOGNITION TRIGGER
-% Consumes pending bridge messages and returns the latest valid trigger.
-hasTrigger = false;
-triggerMessage = "";
+function commands = readFaceRecognitionCommands(comm)
+% READ FACE RECOGNITION COMMANDS
+% Consumes pending bridge messages and returns valid event/training commands.
+commands = struct('Type', {}, 'Message', {}, 'Argument', {});
 if ~comm.Enabled || isempty(comm.Link)
     return;
 end
@@ -833,10 +937,26 @@ while communicationHasData(comm)
     message = strtrim(readCommunication(comm));
     fprintf('MCU -> MATLAB: %s\n', message);
 
-    if isFaceRecognitionTrigger(message)
-        hasTrigger = true;
-        triggerMessage = message;
+    command = parseFaceRecognitionCommand(message);
+    if command.Type ~= "UNKNOWN"
+        commands(end + 1) = command; %#ok<AGROW>
     end
+end
+end
+
+function command = parseFaceRecognitionCommand(message)
+message = strtrim(string(message));
+command = struct('Type', "UNKNOWN", 'Message', message, 'Argument', "");
+
+if isFaceRecognitionTrigger(message)
+    command.Type = "EVENT";
+    return;
+end
+
+[isTrainingCommand, personName] = parseTrainingCommand(message);
+if isTrainingCommand
+    command.Type = "TRAIN";
+    command.Argument = personName;
 end
 end
 
@@ -858,6 +978,24 @@ tf = message == "FAC:POLL:FAC" || message == "POLL" || ...
     endsWith(message, ":POLL") || ...
     message == "FAC:VIDEOREC" || message == "VIDEOREC" || ...
     endsWith(message, ":VIDEOREC");
+end
+
+function [tf, personName] = parseTrainingCommand(message)
+message = strtrim(string(message));
+upperMessage = upper(message);
+personName = "";
+prefixes = ["FAC:TRAIN:", "TRAIN:"];
+tf = false;
+
+for i = 1:numel(prefixes)
+    prefix = prefixes(i);
+    if startsWith(upperMessage, prefix)
+        personName = extractAfter(message, strlength(prefix));
+        personName = strtrim(personName);
+        tf = true;
+        return;
+    end
+end
 end
 
 function sendClientNotification(comm, notificationType, message)
